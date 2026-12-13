@@ -57,6 +57,7 @@ class Voice:
         return acc.astype(np.float32)
 
 
+# The user chose voice A (Dec 13). NARRATOR is what the film uses.
 PRESETS = {
     "A": Voice("A", {"bm_george": 1.0}, "en-gb", 0.80, -0.6, 0.0,
                notes="British, measured, the classic quiet storyteller"),
@@ -199,3 +200,6 @@ if __name__ == "__main__":
         print(key, json.dumps({k: val for k, val in report[key].items() if k != "timings"}))
     with open(os.path.join(out, "report.json"), "w") as f:
         json.dump(report, f, indent=2)
+
+
+NARRATOR = PRESETS["A"]

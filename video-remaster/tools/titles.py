@@ -3,8 +3,8 @@ Each function returns a float32 RGBA image (straight alpha, 0..1) that the
 renderer composites per frame with its own opacity curve.
 
 Design rules
-- Bone white (#E8E2D6) on near-black; one typeface family (Cormorant Garamond)
-  for display, EB Garamond for reading text, IBM Plex Mono for record labels.
+- Bone white (#E8E2D6) on near-black; one plain, human sans-serif (Inter) for
+  everything: no decorative serifs, no monospace, no "brand" look.
 - No motion graphics tricks: text appears and leaves by opacity only, slowly.
 - Generous tracking on capitals, nothing bold, nothing glowing.
 """
@@ -48,9 +48,10 @@ def chapter_card(numeral: str, title: str, w=W, h=H):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     cy = h // 2
-    _tracked(d, (w / 2, cy - 70), numeral, _font("CormorantGaramond-Medium.ttf", 46), ASH + (255,), tracking=0.45)
+    # kicker in words ("PART TWO"): spaced roman numerals read like a pause icon
+    _tracked(d, (w / 2, cy - 70), numeral.upper(), _font("Inter-Regular.ttf", 30), ASH + (255,), tracking=0.32)
     d.line([(w / 2 - 70, cy - 28), (w / 2 + 70, cy - 28)], fill=ASH + (200,), width=2)
-    _tracked(d, (w / 2, cy + 62), title.upper(), _font("CormorantGaramond-Medium.ttf", 96), BONE + (255,), tracking=0.20)
+    _tracked(d, (w / 2, cy + 58), title.upper(), _font("Inter-Medium.ttf", 80), BONE + (255,), tracking=0.14)
     return _to_rgba(im)
 
 
@@ -58,8 +59,8 @@ def context_card(lines, w=W, h=H):
     """Calm, specific, short. Documentary context belongs inside the video."""
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    f = _font("EBGaramond-Regular.ttf", 50)
-    lh = 76
+    f = _font("Inter-Regular.ttf", 46)
+    lh = 72
     y0 = h / 2 - (len(lines) - 1) * lh / 2 + 16
     for i, ln in enumerate(lines):
         d.text((w / 2, y0 + i * lh), ln, font=f, fill=BONE + (255,), anchor="ms")
@@ -73,8 +74,8 @@ def specimen_label(latin: str, record: str, w=W, h=H, x=150, y=None):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.line([(x, y - 58), (x + 64, y - 58)], fill=ASH + (210,), width=2)
-    d.text((x, y), latin, font=_font("EBGaramond-Italic.ttf", 48), fill=BONE + (255,), anchor="ls")
-    _tracked(d, (x, y + 52), record.upper(), _font("IBMPlexMono-Light.ttf", 26), (208, 202, 191, 255), tracking=0.22,
+    d.text((x, y), latin, font=_font("Inter-Italic.ttf", 44), fill=BONE + (255,), anchor="ls")
+    _tracked(d, (x, y + 52), record.upper(), _font("Inter-Regular.ttf", 25), (208, 202, 191, 255), tracking=0.12,
              anchor_center=False)
     layer = _to_rgba(im)
     # scrim: a wide, heavily feathered darkening behind the text (never a box)
@@ -92,9 +93,9 @@ def specimen_label(latin: str, record: str, w=W, h=H, x=150, y=None):
 def end_card(line1: str, line2: str = "", w=W, h=H):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.text((w / 2, h / 2), line1, font=_font("CormorantGaramond-MediumItalic.ttf", 72), fill=BONE + (255,), anchor="ms")
+    d.text((w / 2, h / 2), line1, font=_font("Inter-Regular.ttf", 62), fill=BONE + (255,), anchor="ms")
     if line2:
-        _tracked(d, (w / 2, h / 2 + 90), line2.upper(), _font("IBMPlexMono-Light.ttf", 26), ASH + (255,), tracking=0.3)
+        _tracked(d, (w / 2, h / 2 + 90), line2.upper(), _font("Inter-Light.ttf", 26), ASH + (255,), tracking=0.3)
     return _to_rgba(im)
 
 
@@ -126,7 +127,7 @@ if __name__ == "__main__":
     g = L.GrainBank(W, H, n=1)
     vig = L.vignette_mask(W, H, 0.35)[..., None]
     samples = {
-        "07_card_chapter.jpg": chapter_card("II", "The Line"),
+        "07_card_chapter.jpg": chapter_card("Part two", "The Line"),
         "08_card_context.jpg": context_card(["This film shows real footage of animals in distress.",
                                              "It is shown to witness what happens, not to shock."]),
         "09_card_specimen.jpg": specimen_label("Gallus gallus domesticus", "Domestic chicken  ·  day one"),

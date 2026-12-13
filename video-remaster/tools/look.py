@@ -44,6 +44,7 @@ class Look:
     green_desat: float = 0.55        # tame fluorescent / foliage greens & cyans
     red_density: float = 0.18        # reds go deeper and darker (maroon, not neon)
     red_desat: float = 0.15
+    vibrance: float = 0.0            # boosts muted colours more than already-strong ones
 
     def apply(self, rgb: np.ndarray) -> np.ndarray:
         """rgb: float array (...,3) display-referred Rec.709 in [0,1]."""
@@ -78,6 +79,8 @@ class Look:
         sat_map = self.sat * (1 - self.sat_shadow_drop * np.clip(1 - luma[..., 0] / 0.22, 0, 1)) \
             * (1 - self.sat_high_drop * np.clip((luma[..., 0] - 0.7) / 0.3, 0, 1))
         sat_map = sat_map * (1 - self.green_desat * green_w) * (1 - self.red_desat * red_w)
+        if self.vibrance:
+            sat_map = sat_map * (1 + self.vibrance * (1 - np.clip(sat_in, 0, 1)) ** 1.5)
         out = luma + chroma * sat_map[..., None]
         # reds: denser
         out = out * (1 - self.red_density * red_w[..., None] * np.array([0.35, 1.0, 1.0]))
@@ -91,6 +94,72 @@ class Look:
         ov = np.where(out < 0.5, 2 * out * L, 1 - 2 * (1 - out) * (1 - L))
         out = out * (1 - self.bleach) + ov * self.bleach
         return np.clip(out, 0, 1)
+
+
+# The film's two worlds. LIFE: bright, warm, beautiful, crisp. The grey world is
+# produced per frame by to_mono() so it can drain in and out over time.
+LIFE = dict(name="life", exposure=0.10, contrast=1.08, toe=0.010, shoulder=0.86, white=0.985, black=0.0,
+            sat=1.04, vibrance=0.28, sat_shadow_drop=0.15, sat_high_drop=0.22, bleach=0.0,
+            shadow_tint=(-0.003, 0.0, 0.005), high_tint=(0.012, 0.007, -0.006),
+            green_desat=0.06, red_density=0.03, red_desat=0.0)
+WITNESS = dict(name="witness")   # the original dark, desaturated look (kept as an option)
+
+
+def to_mono(img, mix=(0.40, 0.47, 0.13), gamma=1.0, contrast=1.30, pivot=0.42,
+            black=0.0, white=0.965, tone=(0.988, 1.0, 1.016)):
+    """Black-and-white for the graphic passages. The red-weighted mix lifts reds
+    toward mid-grey so blood does not read as stark black; a smooth S-curve gives
+    deep blacks and dense greys; a barely-cool neutral tone (never sepia)."""
+    g = np.clip(img[..., 0] * mix[0] + img[..., 1] * mix[1] + img[..., 2] * mix[2], 0, 1)
+    if gamma != 1.0:
+        g = g ** gamma
+    p, c = pivot, contrast
+    y = np.where(g < p, p * (g / p) ** c, 1 - (1 - p) * ((1 - g) / (1 - p)) ** c)
+    y = black + (white - black) * y
+    return (y[..., None] * np.array(tone, np.float32)).astype(np.float32)
+
+
+LUMA_W = np.array((0.2126, 0.7152, 0.0722), np.float32)
+
+
+def drain(img, m, **mono_kw):
+    """Colour -> grey without a pale, washed-out middle. A plain cross-fade leaves
+    the bright 'life' tones with no colour and no density halfway through; here the
+    tone moves to the black-and-white curve early (1-(1-m)^2) while the colour
+    fades out linearly on top of it, so every stage looks like a finished grade."""
+    if m <= 1e-3:
+        return img
+    mono = to_mono(img, **mono_kw)
+    if m >= 0.999:
+        return mono
+    y = img @ LUMA_W
+    ml = 1.0 - (1.0 - m) ** 2
+    base = y[..., None] * (1.0 - ml) + mono * ml
+    return np.clip(base + (img - y[..., None]) * (1.0 - m), 0, 1).astype(np.float32)
+
+
+def clarity(img, amount=0.24, radius_frac=0.010, fine=0.32, fine_sigma=0.85, limit=0.075):
+    """'High-resolution look' without AI: midtone-weighted local contrast plus fine
+    luma sharpening, with the change clamped so edges never grow halos."""
+    h, w = img.shape[:2]
+    Lm = 0.2126 * img[..., 0] + 0.7152 * img[..., 1] + 0.0722 * img[..., 2]
+    small = cv2.resize(Lm, (max(8, w // 4), max(8, h // 4)), interpolation=cv2.INTER_AREA)
+    blur = cv2.resize(cv2.GaussianBlur(small, (0, 0), radius_frac * w / 4), (w, h), interpolation=cv2.INTER_LINEAR)
+    L2 = Lm + amount * (Lm - blur) * (4 * Lm * (1 - Lm))
+    L3 = L2 + fine * (L2 - cv2.GaussianBlur(L2, (0, 0), fine_sigma))
+    d = np.clip(L3 - Lm, -limit, limit)
+    return np.clip(img + d[..., None], 0, 1)
+
+
+def mono_amount(spec, t):
+    """spec: number (constant) or {"from":0,"to":1,"start":s,"end":e} (eased)."""
+    if spec is None:
+        return 0.0
+    if isinstance(spec, (int, float)):
+        return float(spec)
+    a, b = spec.get("from", 0.0), spec.get("to", 1.0)
+    s0, s1 = spec.get("start", 0.0), spec.get("end", 1.0)
+    return a + (b - a) * ease((t - s0) / max(1e-3, s1 - s0))
 
 
 def write_cube(look: Look, path: str, n: int = 65):

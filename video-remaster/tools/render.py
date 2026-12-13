@@ -102,21 +102,29 @@ class ShotSource:
 
 
 def finish(img, it, t_local, t_global, idx, ctx):
+    """Per-frame finishing. Colour world ('life'): bright, crisp, fine grain, light
+    vignette. Grey world (graphic passages): colour drains to black-and-white with
+    heavier grain and vignette. fx.mono animates between them."""
     fx = it.get("fx", {}) if it else {}
     W, H = ctx["W"], ctx["H"]
+    m = float(np.clip(L.mono_amount(fx.get("mono", ctx.get("mono_default")), t_local), 0, 1))
     br = fx.get("breath", 0.0)
     if br:
         img = img * (1 + br * math.sin(2 * math.pi * 0.41 * t_global) + br * 0.5 * math.sin(2 * math.pi * 1.7 * t_global + 1))
-    hal = fx.get("halation", ctx["halation"])
-    if hal:
-        img = L.halation(img, strength=hal, threshold=0.70)
+    hal = fx.get("halation", ctx["halation"]) * (1 - m)
+    if hal > 1e-3:
+        img = L.halation(img, strength=hal, threshold=0.74)
+    img = L.clarity(img, amount=fx.get("clarity", ctx["clarity"]) * (1 - 0.3 * m))
+    if m > 1e-3:
+        img = L.drain(img, m)
     sf_ = fx.get("sight_fade")
     if sf_:
         a = (t_local - sf_["start"]) / max(1e-3, sf_["end"] - sf_["start"])
         if a > 0:
             img = L.sight_fade(img, min(1.0, a), W, H, sf_.get("cx", 0.5), sf_.get("cy", 0.5))
-    img = ctx["grain"].apply(img, strength=fx.get("grain", ctx["grain_amt"]), frame_idx=idx)
-    img = img * ctx["vig"]
+    g_amt = fx.get("grain", ctx["grain_amt"] * (1 - m) + ctx["grain_mono"] * m)
+    img = ctx["grain"].apply(img, strength=g_amt, frame_idx=idx)
+    img = img * (ctx["vig"] * (1 - m) + ctx["vig_mono"] * m)
     return img
 
 
@@ -143,9 +151,12 @@ def render_range(args):
     W, H = edl["size"]
     fps = edl["fps"]
     starts, _ = layout(edl)
-    ctx = {"W": W, "H": H, "grain": L.GrainBank(W, H, n=16, seed=i0 + 3),
-           "grain_amt": edl.get("grain", 0.030), "halation": edl.get("halation", 0.10),
-           "vig": L.vignette_mask(W, H, edl.get("vignette", 0.30))[..., None]}
+    ctx = {"W": W, "H": H, "grain": L.GrainBank(W, H, n=16, size=1.0, seed=i0 + 3),
+           "grain_amt": edl.get("grain", 0.011), "grain_mono": edl.get("grain_mono", 0.026),
+           "halation": edl.get("halation", 0.05), "clarity": edl.get("clarity", 0.24),
+           "mono_default": edl.get("mono", 0.0),
+           "vig": L.vignette_mask(W, H, edl.get("vignette", 0.16))[..., None],
+           "vig_mono": L.vignette_mask(W, H, edl.get("vignette_mono", 0.34))[..., None]}
     wtr = Writer(path, W, H, fps, edl)
     cards = {}
     frame_idx = int(round(starts[i0] * fps))
@@ -236,7 +247,7 @@ def render(edl_path, out_path, workers=3):
     base = os.path.dirname(os.path.abspath(edl_path))
     edl["sources"] = {k: os.path.join(base, v) if not os.path.isabs(v) else v for k, v in edl["sources"].items()}
     proj = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    look = L.Look(**edl.get("look", {}))
+    look = L.Look(**{**L.LIFE, **edl.get("look", {})})
     os.makedirs(os.path.join(proj, "work"), exist_ok=True)
     edl["_lut"] = L.write_cube(look, os.path.join(proj, "work", f"look_{look.name}.cube"))
     # split at items that do not start with a shadow dissolve (chunks must be self-contained)

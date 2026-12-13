@@ -70,12 +70,16 @@ def main():
         t += len(x) / sr
         gap(1.2)
 
-    for key in "ABCD":
+    keys = sys.argv[1] if len(sys.argv) > 1 else "ABCD"
+    full = sys.argv[2] if len(sys.argv) > 2 else FULL_VOICE
+    for key in keys.replace("-", ""):
         voice_block(key, SHORT, f"VOICE  {key}")
         print("rendered", key, round(t, 1))
-    voice_block(FULL_VOICE, FULL, f"VOICE  {FULL_VOICE}  —  FULL PASSAGE")
+    if full != "-":
+        voice_block(full, FULL, f"VOICE  {full}  —  FULL PASSAGE")
     audio = np.concatenate(pieces)
-    wav = os.path.join(OUT, "voice_reel.wav")
+    tag = sys.argv[3] if len(sys.argv) > 3 else "voice_reel"
+    wav = os.path.join(OUT, f"{tag}.wav")
     sf.write(wav, audio.astype(np.float32), sr, subtype="PCM_24")
 
     # --- ASS captions ------------------------------------------------------
@@ -88,10 +92,10 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Label,Cormorant Garamond SemiBold,78,{bone},{bone},&H00000000,&H00000000,0,0,0,0,100,100,14,0,1,0,0,5,0,0,40,1
-Style: Desc,IBM Plex Mono Light,24,{dim},{dim},&H00000000,&H00000000,0,0,0,0,100,100,6,0,1,0,0,5,0,0,0,1
-Style: Line,EB Garamond,50,{ash},{ash},&H00000000,&H64000000,0,1,0,0,100,100,0.5,0,1,0,1.2,2,260,260,150,1
-Style: Corner,IBM Plex Mono Light,22,{dim},{dim},&H00000000,&H00000000,0,0,0,0,100,100,5,0,1,0,0,7,70,70,60,1
+Style: Label,Inter Medium,64,{bone},{bone},&H00000000,&H00000000,0,0,0,0,100,100,14,0,1,0,0,5,0,0,40,1
+Style: Desc,Inter Light,24,{dim},{dim},&H00000000,&H00000000,0,0,0,0,100,100,6,0,1,0,0,5,0,0,0,1
+Style: Line,Inter,44,{ash},{ash},&H00000000,&H64000000,0,0,0,0,100,100,0.5,0,1,0,1.2,2,260,260,150,1
+Style: Corner,Inter Light,22,{dim},{dim},&H00000000,&H00000000,0,0,0,0,100,100,5,0,1,0,0,7,70,70,60,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -107,20 +111,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         else:
             txt = r"{\fad(400,400)}" + text
         lines.append(f"Dialogue: 0,{ass_time(max(0, a))},{ass_time(b)},{style},,0,0,0,,{txt}")
-    ass = os.path.join(OUT, "voice_reel.ass")
+    ass = os.path.join(OUT, f"{tag}.ass")
     with open(ass, "w") as f:
         f.write(hdr + "\n".join(lines) + "\n")
 
     # --- video: near-black field, living grain, soft vignette, captions -----
     dur = len(audio) / sr
-    mp4 = os.path.join(OUT, "voice_reel.mp4")
-    vf = (f"noise=alls=7:allf=t,"
+    mp4 = os.path.join(OUT, f"{tag}.mp4")
+    vf = (f"noise=alls=3:allf=t,"
           f"vignette=angle=PI/4.2:mode=forward,"
-          f"subtitles='{ass}':fontsdir='{FONTS}',format=yuv420p")
+          f"subtitles='{ass}':fontsdir='{FONTS}',scale=1280:720:flags=lanczos,format=yuv420p")
     cmd = ["ffmpeg", "-v", "error", "-y",
            "-f", "lavfi", "-i", f"color=c=0x0c0b0b:s=1920x1080:r=24:d={dur:.3f}",
            "-i", wav, "-vf", vf,
-           "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-tune", "grain",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",
            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", mp4]
     subprocess.run(cmd, check=True)
     print("reel", mp4, round(dur, 1), "s")
