@@ -262,7 +262,7 @@ def restore_chain(src_h: int, quality: str = "web") -> str:
 
 
 class Reader:
-    def __init__(self, path, t_in, t_out, w, h, vf_pre="", lut=None, fps=24):
+    def __init__(self, path, t_in, t_out, w, h, vf_pre="", lut=None, fps=24, frames=None):
         self.w, self.h = w, h
         chain = []
         if vf_pre:
@@ -272,7 +272,8 @@ class Reader:
             chain.append(f"lut3d=file='{lut}':interp=tetrahedral")
         chain.append("format=rgb48le")
         cmd = ["ffmpeg", "-v", "error", "-ss", f"{t_in:.3f}", "-to", f"{t_out:.3f}", "-i", path,
-               "-vf", ",".join(chain), "-f", "rawvideo", "-pix_fmt", "rgb48le", "-"]
+               "-vf", ",".join(chain)] + (["-frames:v", str(frames)] if frames else []) + \
+              ["-f", "rawvideo", "-pix_fmt", "rgb48le", "-"]
         self.p = subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=10 ** 8)
         self.nbytes = w * h * 3 * 2
 

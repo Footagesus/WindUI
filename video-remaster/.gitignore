@@ -15,3 +15,5 @@ output/
 *.opus
 *.mp3
 *.cube
+__pycache__/
+*.pyc
