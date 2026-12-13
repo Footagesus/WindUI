@@ -89,24 +89,71 @@ def text_patch(text, weight, px, fill, tracking=0.0, pad=0.4, features=None):
     return np.concatenate([rgb, a[..., None]], -1), p + asc
 
 
+def _edge_window(a):
+    """Smooth 0..1 window that is 1 over the glyphs' bounding box and falls to exactly 0
+    at the patch border, so a halo wider than the padding never ends in a hard edge."""
+    h, w = a.shape
+    ys, xs = np.nonzero(a > 0.02)
+    if len(ys) == 0:
+        return np.zeros_like(a)
+
+    def ramp(n, lo, hi):
+        d = np.arange(n, dtype=np.float32)
+        r1 = np.clip(d / max(lo, 1), 0, 1)
+        r2 = np.clip((n - 1 - d) / max(hi, 1), 0, 1)
+        r = np.minimum(r1, r2)
+        return r * r * (3 - 2 * r)
+
+    wy = ramp(h, ys.min(), h - 1 - ys.max())
+    wx = ramp(w, xs.min(), w - 1 - xs.max())
+    return wy[:, None] * wx[None, :]
+
+
+class Patch(np.ndarray):
+    """RGBA float patch (straight alpha) that remembers the transparent margin `m` (px)
+    added around its content, so anchors keep referring to the content, not the halo."""
+    m = 0
+
+
+def margin(p):
+    return int(getattr(p, "m", 0))
+
+
+def inner(p):
+    """(h, w) of a patch's content, without its halo margin."""
+    m = margin(p)
+    return p.shape[0] - 2 * m, p.shape[1] - 2 * m
+
+
 def with_shadow(patch, blur_px, strength=0.55, dy=0.0, scrim=0.32):
     """Add a soft dark halo under the patch's alpha (keeps type legible on any frame),
-    plus a much wider, fainter scrim so thin lines still read over busy footage."""
-    a = patch[..., 3]
+    plus a wider, fainter scrim so thin lines still read over busy footage. The patch is
+    first padded with enough transparent margin for both to die away completely, so a
+    halo can never end in a hard edge (it used to read as a grey box behind small type)."""
+    m0 = margin(patch)
+    sig_w = max(1.0, 2.5 * blur_px)
+    m = int(math.ceil(max(2.6 * blur_px + abs(dy), 2.6 * sig_w))) if scrim > 0 else \
+        int(math.ceil(2.6 * blur_px + abs(dy)))
+    p = np.pad(np.asarray(patch, np.float32), ((m, m), (m, m), (0, 0)))
+    a = p[..., 3]
     sh = cv2.GaussianBlur(a, (0, 0), max(0.5, blur_px))
     if dy:
         sh = np.roll(sh, int(round(dy)), axis=0)
     sh = np.clip(sh * strength * 1.6, 0, strength)
     if scrim > 0:
         h_, w_ = a.shape
-        small = cv2.resize(a, (max(1, w_ // 4), max(1, h_ // 4)), interpolation=cv2.INTER_AREA)
-        wide = cv2.resize(cv2.GaussianBlur(small, (0, 0), max(1.0, blur_px * 1.6)), (w_, h_),
+        f = 4
+        small = cv2.resize(a, (max(1, w_ // f), max(1, h_ // f)), interpolation=cv2.INTER_AREA)
+        wide = cv2.resize(cv2.GaussianBlur(small, (0, 0), max(0.6, sig_w / f)), (w_, h_),
                           interpolation=cv2.INTER_LINEAR)
-        wide = np.clip(wide / (wide.max() + 1e-6) * 1.4, 0, 1) * scrim
+        wide = np.clip(wide / (wide.max() + 1e-6) * 1.15, 0, 1) * scrim * 0.75
         sh = np.maximum(sh, wide)
+    sh = sh * _edge_window(a)
     out_a = a + sh * (1 - a)
-    rgb = patch[..., :3] * (a / np.maximum(out_a, 1e-6))[..., None]
-    return np.concatenate([rgb, out_a[..., None]], -1)
+    rgb = p[..., :3] * (a / np.maximum(out_a, 1e-6))[..., None]
+    out = np.concatenate([rgb, out_a[..., None]], -1).view(Patch)
+    out.m = m0 + m
+    return out
 
 
 def blit(img, patch, cx, cy, alpha=1.0, scale=1.0, blur=0.0, dx=0.0, dy=0.0, anchor=(0.5, 0.5)):
@@ -115,15 +162,19 @@ def blit(img, patch, cx, cy, alpha=1.0, scale=1.0, blur=0.0, dx=0.0, dy=0.0, anc
     if alpha <= 1e-3:
         return img
     H, W = img.shape[:2]
+    m = margin(patch)
+    patch = np.asarray(patch)
     ph, pw = patch.shape[:2]
+    ax = (m + anchor[0] * (pw - 2 * m)) * scale       # anchor point on the content, in px
+    ay = (m + anchor[1] * (ph - 2 * m)) * scale
     if abs(scale - 1) > 1e-3:
         nw, nh = max(1, int(round(pw * scale))), max(1, int(round(ph * scale)))
         patch = cv2.resize(patch, (nw, nh), interpolation=cv2.INTER_LINEAR if scale > 1 else cv2.INTER_AREA)
         ph, pw = nh, nw
     if blur > 0.3:
         patch = cv2.GaussianBlur(patch, (0, 0), blur)
-    x0 = int(round(cx + dx - anchor[0] * pw))
-    y0 = int(round(cy + dy - anchor[1] * ph))
+    x0 = int(round(cx + dx - ax))
+    y0 = int(round(cy + dy - ay))
     xa, ya, xb, yb = max(0, x0), max(0, y0), min(W, x0 + pw), min(H, y0 + ph)
     if xb <= xa or yb <= ya:
         return img
@@ -273,7 +324,7 @@ class Graphics:
         g = e_out((t - e["t0"] - 0.15) / 0.6)
         if g > 0:
             half = 0.11 * self.W * g
-            y = int(cy + lay.shape[0] * s * 0.5 + 0.01 * H)
+            y = int(cy + inner(lay)[0] * s * 0.5 + 0.01 * H)
             th = max(2, int(0.0035 * H))
             x0, x1 = int(cx - half), int(cx + half)
             a = alpha * 0.95
@@ -309,7 +360,7 @@ class Graphics:
             v = min(pin, pout)
             if v <= 0:
                 continue
-            off = -(1 - v) * p.shape[1] * 0.6
+            off = -(1 - v) * inner(p)[1] * 0.6
             x0 = x + th + int(0.012 * H)
             canvas = img[:, x0:].copy()
             canvas = blit(canvas, p, off, y, v, anchor=(0.0, 0.0))

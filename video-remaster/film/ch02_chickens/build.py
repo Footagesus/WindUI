@@ -333,7 +333,7 @@ class Cut:
     def riser_into(self, t, dur=2.0, level_db=-16.0):
         self.snd("riser", t - dur, dur=round(dur, 3), level_db=level_db, seed=int(t * 10) % 31)
 
-    def swoosh(self, t, kind="crash", dur=0.22, level_db=-9.0, direction=1, flash=0.0):
+    def swoosh(self, t, kind="crash", dur=0.22, level_db=-6.5, direction=1, flash=0.0):
         """A transition through the cut at t: a crash zoom or a whip pan, with air moving."""
         if kind == "crash":
             self.ev(type="crash", t=t, dur=dur, amt=0.16, blur=0.10)
@@ -430,7 +430,7 @@ def build():
     c.ev(type="flash", t=t_fz, attack=0.02, hold=0.03, decay=0.45, peak=0.9)
     c.ev(type="punch", t=t_fz, amt=0.07, attack=0.25, until=c.t)
     c.snd("flash_pop", t_fz - 0.25, level_db=-14.0)
-    c.snd("shutter", t_fz - 0.01, level_db=-12.0)
+    c.snd("shutter", t_fz - 0.01, level_db=-9.5)
     c.snd("boom", t_fz, level_db=-15.0)
     c.mark("junction")
 
@@ -446,32 +446,35 @@ def build():
     c.say("h1", lead=2.4)
     c.shot(3, a=0.12, to="W0:machine+0.05", nat=False, note="aerial: the hatchery (title)")
     c.swoosh(c.t, "crash", flash=0.45)
-    FLUO, FLUO_L = [1.12, 0.885, 1.03], [1.05, 0.95, 1.01]  # green fluorescent tubes: take out most of the cast
+    # Green fluorescent tubes. wb multiplies after the LUT, so these are solved from measured
+    # wall patches (LUT output) to land white tiles near-neutral, a touch cool: clinical, not pink.
+    FLUO = [1.09, 0.90, 0.976]
+    WB15, WB16, WB10 = [1.09, 0.90, 0.976], [1.17, 0.90, 1.0], [1.01, 1.0, 0.94]
     G([6, 4, 5, {"n": 8, "a": 0.08}, {"n": 7, "w": 1.6, "wb": FLUO}], to="L2-0.10")
     c.text(c.anchor("W1:thousands-0.05"), c.anchor("E1+0.5"), "THOUSANDS AT A TIME", anim="rise", size=0.05,
            pos=[0.5, 0.80], sound=False)
-    c.snd("swish", c.anchor("W1:thousands-0.25"), level_db=-14.0)
+    c.snd("swish", c.anchor("W1:thousands-0.25"), level_db=-10.0)
     t_d1 = c.t
-    G([{"n": 15, "wb": FLUO}, {"n": 16, "a": 0.2, "wb": FLUO}], to="L3-0.10")
+    G([{"n": 15, "wb": WB15}, {"n": 16, "a": 0.2, "wb": WB16}], to="L3-0.10")
     c.text(t_d1 + 0.05, c.anchor("E2+0.3"), "DAY 1", anim="pop", size=0.15)
     c.ev(type="flash", t=t_d1 + 0.05, attack=0.03, hold=0.0, decay=0.25, peak=0.35)
     G([17, 19], to="L4-0.10")
     # "The males have been bred a different shade." - the frame stops; the yellow one is circled
     d10 = fr(c.anchor("L5-0.10")) - c.t
     live10 = 1.0
-    c.shot(10, a=0.30, to="L5-0.10", freeze=round(d10 - live10, 2), wb=FLUO_L, note="the crate, frozen: male/female")
+    c.shot(10, a=0.30, to="L5-0.10", freeze=round(d10 - live10, 2), wb=WB10, note="the crate, frozen: male/female")
     t_c = c.t - (d10 - live10)
     c.ev(type="flash", t=t_c, attack=0.02, hold=0.02, decay=0.3, peak=0.6)
-    c.snd("shutter", t_c - 0.01, level_db=-10.0)
+    c.snd("shutter", t_c - 0.01, level_db=-7.5)
     c.ev(type="circle", t0=t_c + 0.15, t1=c.t + 0.05, cx=CIRC_M[0], cy=CIRC_M[1], r=CIRC_M[2], label="male", side=-1)
     c.ev(type="circle", t0=t_c + 0.55, t1=c.t + 0.05, cx=CIRC_F[0], cy=CIRC_F[1], r=CIRC_F[2], label="female", side=1)
-    c.snd("swish", t_c + 0.1, level_db=-15.0)
-    c.snd("swish", t_c + 0.5, level_db=-15.0, direction=-1)
+    c.snd("swish", t_c + 0.1, level_db=-11.0)
+    c.snd("swish", t_c + 0.5, level_db=-11.0, direction=-1)
     c.shot(21, a=0.10, to="B-0.40", note="the yellow ones")
     c.mark("h2")
     c.say("h2", lead=0.0)
     c.shot(32, a=0.30, to="L1-0.08", note="a chick on the belt")
-    c.swoosh(c.t, "whip", direction=-1, level_db=-11.0)
+    c.swoosh(c.t, "whip", direction=-1, level_db=-8.5)
     c.shot(20, a=0.10, to="L2-0.10", restore=WEB, wb=FLUO, note="the other belt")
     t_w = c.anchor("W1:waste-0.02")
     c.text(t_w, c.anchor("E1+0.85"), "WASTE", anim="pop", size=0.17)
@@ -480,7 +483,7 @@ def build():
     G([23, 29], to="L3-0.08")
     t_l3 = c.anchor("L3")
     G([24, {"n": 22, "fx": drain(0.0, 0.6, 0.3, 1.6)}], to="E3+0.30")
-    c.riser_into(c.t, c.t - t_l3 + 0.2, level_db=-11.0)
+    c.riser_into(c.t, c.t - t_l3 + 0.2, level_db=-16.0)  # long: tops out level with the others
     c.mark("grinder")
     # the grinder: grey, blurred (it is shown, not displayed), letterboxed; a hit, then the ring
     t_g = c.t
@@ -510,6 +513,8 @@ def build():
     c.shot(44, a=0.10, to="L2-0.10", nat=False, note="organic")
     c.ev(type="words", items=[{"t": t_k, "text": "CAGED"}, {"t": t_f, "text": "FREE RANGE"},
                               {"t": t_o, "text": "ORGANIC"}], t1=c.t + 0.1, size=0.075, gap=0.11)
+    # the sheds are near-white from the air: pull the picture down under the stack so it reads
+    c.ev(type="dim", t0=t_k - 0.2, t1=c.t + 0.1, ramp=0.35, amount=0.40, blur=0.0015)
     for tt in (t_k, t_f, t_o):
         c.ev(type="flash", t=tt, attack=0.03, hold=0.0, decay=0.2, peak=0.4)
         c.snd("text_hit", tt + 0.01, level_db=-11.0, seed=int(tt * 10) % 41)
@@ -519,10 +524,10 @@ def build():
     c.shot(38, a=0.12, to="L5-0.10", note="debeaking")
     c.ev(type="punch", t=t_b + 0.4, amt=0.06, attack=0.5, until=c.t)
     c.ev(type="lower", t0=t_b + 0.3, t1=c.t - 0.1, title="beak trimming", sub="at the hatchery")
-    c.snd("swish", t_b + 0.3, level_db=-14.0)
+    c.snd("swish", t_b + 0.3, level_db=-10.0)
     G([{"n": 39, "restore": WEB}, 40], to="W5:driven-0.05")
     c.mark("driven")
-    c.swoosh(c.t, "whip", direction=1, level_db=-8.0, flash=0.3)
+    c.swoosh(c.t, "whip", direction=1, level_db=-6.0, flash=0.3)
     c.throw("W5:driven-0.03", "E5+0.05", delay=0.36, fb=0.4, wet_db=-9.0)
     c.shot(45, a=0.10, to="B-0.05", nat=False, note="aerial: egg farms")
     # ---------------------------------------------------------------- CAGES --------
