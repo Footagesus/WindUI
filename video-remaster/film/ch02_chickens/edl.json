@@ -1700,5 +1700,70 @@
    "text": "you know you've done it right when he can't chirp.",
    "kind": "voice"
   }
- ]
+ ],
+ "meta": {
+  "marks": {
+   "huddle": 3.4,
+   "junction": 10.32,
+   "card_hens": 11.52,
+   "hatchery": 22.2,
+   "h2": 51.88,
+   "grinder": 67.08,
+   "h3": 72.28,
+   "driven": 101.72,
+   "cages": 104.32,
+   "c2": 142.28,
+   "c3": 160.48,
+   "quotes1": 169.08,
+   "c4": 182.04,
+   "free": 192.6,
+   "card_meat": 219.16,
+   "s1": 223.56,
+   "ir": 242.24,
+   "ir_end": 251.84,
+   "s2": 259.56,
+   "farmer": 273.76,
+   "farmer_end": 298.52,
+   "s3": 302.52,
+   "s4": 318.08,
+   "s5": 345.6,
+   "s6": 358.44,
+   "night": 372.8,
+   "worst_pre": 395.68,
+   "music_cut": 404.68,
+   "worst": 407.48,
+   "worst_end": 411.48,
+   "aftermath": 415.88,
+   "close": 417.48,
+   "eye_end": 423.48,
+   "end_card": 425.88,
+   "end": 435.88
+  },
+  "parts": {
+   "cold": [
+    0.0,
+    22.2
+   ],
+   "one": [
+    22.2,
+    104.32
+   ],
+   "two": [
+    104.32,
+    219.16
+   ],
+   "three": [
+    219.16,
+    372.8
+   ],
+   "night": [
+    372.8,
+    417.48
+   ],
+   "close": [
+    417.48,
+    435.88
+   ]
+  }
+ }
 }

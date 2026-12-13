@@ -571,7 +571,9 @@ def sound(c):
 def write(c):
     edl = {"fps": FPS, "size": [2560, 1440], "restore": "master", "preset": "slow", "crf": 15,
            "sources": {"m": os.path.relpath(MASTER, HERE)}, "look": {"name": "life"},
-           "timeline": c.tl, "captions": [x for x in c.caps if x["kind"] == "voice"]}
+           "timeline": c.tl, "captions": [x for x in c.caps if x["kind"] == "voice"],
+           "meta": {"marks": c.marks,      # not read by the renderer; for charts and notes
+                    "parts": {p: [round(v[0][0], 3), round(v[-1][0] + v[-1][1], 3)] for p, v in c.parts.items()}}}
     json.dump(edl, open(os.path.join(HERE, "edl.json"), "w"), indent=1)
     mix = {"duration": round(c.t, 3), "vo": c.vo, "music": c.music, "sfx": c.sfx, "nat": c.nat,
            "nat_duck_db": 6.0, "roomtone": {"level_db": -60.0}, "silence": c.silence, "dry": c.dry,
