@@ -270,7 +270,10 @@ class Writer(L.Writer):
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, bufsize=10 ** 8)
 
 
-def render(edl_path, out_path, workers=3):
+def render(edl_path, out_path, workers=3, only=None, chunks_dir=None, join=True):
+    """Render the EDL in chunks and join them. only=[k, ...] re-renders just those chunks and
+    reuses the others from the last run (same EDL item count and same workers, so the chunk
+    boundaries are the same): a fix to one passage costs one chunk, not the film."""
     with open(edl_path) as f:
         edl = json.load(f)
     base = os.path.dirname(os.path.abspath(edl_path))
@@ -290,11 +293,18 @@ def render(edl_path, out_path, workers=3):
         else:
             cur.append(c)
     groups = [(a, b) for a, b in groups if b > a]
-    tmp = os.path.join(proj, "work", "chunks", os.path.splitext(os.path.basename(out_path))[0])
+    tmp = chunks_dir or os.path.join(proj, "work", "chunks", os.path.splitext(os.path.basename(out_path))[0])
     os.makedirs(tmp, exist_ok=True)
     jobs = [(edl, a, b, os.path.join(tmp, f"chunk_{n:03d}.mp4")) for n, (a, b) in enumerate(groups)]
-    with ProcessPoolExecutor(workers) as ex:
-        parts = list(ex.map(render_range, jobs))
+    todo = jobs if only is None else [j for n, j in enumerate(jobs) if n in only]
+    for n, (_, a, b, path) in enumerate(jobs):
+        if join and only is not None and n not in only and not os.path.exists(path):
+            raise FileNotFoundError(f"chunk {n} ({path}) was never rendered; render it too")
+    with ProcessPoolExecutor(min(workers, len(todo))) as ex:
+        list(ex.map(render_range, todo))
+    parts = [j[3] for j in jobs]
+    if not join:
+        return [j[3] for j in todo]
     lst = os.path.join(tmp, "list.txt")
     with open(lst, "w") as f:
         f.writelines(f"file '{p}'\n" for p in parts)
@@ -304,4 +314,8 @@ def render(edl_path, out_path, workers=3):
 
 
 if __name__ == "__main__":
-    render(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 3)
+    pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    opt = {a.split("=")[0]: a.split("=", 1)[1] if "=" in a else "" for a in sys.argv[1:] if a.startswith("--")}
+    render(pos[0], pos[1], int(pos[2]) if len(pos) > 2 else 3,
+           only=[int(k) for k in opt["--only"].split(",")] if "--only" in opt else None,
+           chunks_dir=opt.get("--chunks"), join="--no-join" not in opt)

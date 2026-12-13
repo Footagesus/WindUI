@@ -197,7 +197,7 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         fx_bus += np.stack([rt[:N], rt2[:N]], 1)
 
     for a, b in spec.get("silence", []):  # hard mutes, with 40 ms ramps (no clicks)
-        i, j = int(a * SR), int(b * SR)
+        i, j = min(N, int(a * SR)), min(N, int(b * SR))
         r = int(0.04 * SR)
         g = np.ones(N)
         g[i:j] = 0

@@ -47,6 +47,21 @@ MUSIC = {
 _SEG = {}
 
 
+def level_to(src_in, dur, target_db, fallback_db):
+    """Gain that brings the clean track's RMS over [src_in, src_in + dur) to target_db
+    (digital silence ignored; capped at +18 dB so near-silence is not pumped up)."""
+    import numpy as np
+    import soundfile as sf
+    path = os.path.join(PROJ, CLEAN)
+    sr = sf.info(path).samplerate
+    x, _ = sf.read(path, start=int(src_in * sr), stop=int((src_in + dur) * sr), dtype="float64", always_2d=True)
+    x = x[np.abs(x).max(1) > 1e-6]
+    if len(x) < sr * 0.2:
+        return fallback_db
+    rms = 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
+    return round(float(min(18.0, target_db - rms)), 1)
+
+
 def phrase_times(bid, i):
     """Measured start/end of each phrase (split at , . ; ? !) in line i of block bid.
     Speech is found in the block's WAV (10 ms RMS above -40 dBFS, gaps >= 0.10 s); when the
@@ -180,7 +195,7 @@ class Cut:
 
     def shot(self, n, a=0.12, to=None, dur=None, t=None, frame=None, move=None, fx=None, restore=None,
              expo=0.0, wb=None, freeze=0.0, shadow=0.0, fade_in=0.0, fade_out=0.0,
-             nat=True, nat_db=0.0, lead=0.0, tail=0.0, voice=False, caps=(), note=""):
+             nat=True, nat_db=0.0, nat_lvl=None, lead=0.0, tail=0.0, voice=False, caps=(), note=""):
         start, ln, kind = SHOTS[n]
         s_in = src_t(t) if t is not None else start + a
         end_ok = start + ln - 0.08
@@ -224,6 +239,8 @@ class Cut:
                                                       "seed": n}, "at": round(t_pic - 0.8, 3), "gain_db": -9,
                              "fade_in": 0.8, "fade_out": 0.8})
         if nat:
+            if nat_lvl is not None:                     # level this shot's own sound to a target RMS
+                nat_db = level_to(s_in - CLEAN_T0 - CLEAN_LAG, live, nat_lvl, nat_db)
             self.nat.append({"file": CLEAN, "src_in": round(s_in - CLEAN_T0 - CLEAN_LAG, 4), "at": round(t_pic, 4),
                              "dur": round(live, 4), "gain_db": nat_db, "lead": max(lead, shadow),
                              "tail": tail, **({"eq": "voice"} if voice else {})})
@@ -330,15 +347,17 @@ def build():
     c.mark("hatchery")
     c.say("h1", lead=1.2)
     c.shot(3, a=0.30, to="W0:machine+0.05", nat=False, note="aerial: the hatchery")
-    G([6, 4, 5, {"n": 8, "a": 0.08}, {"n": 7, "w": 1.6}], to="L2-0.10")
-    G([10, {"n": 15, "w": 1.4}], to="L3-0.10")
-    c.shot(16, a=0.20, to="L4-0.10", note="the sorting line")
+    # the sorting room is lit by green fluorescent tubes: take out about half of the cast
+    FLUO, FLUO_L = [1.08, 0.92, 1.01], [1.04, 0.96, 1.0]
+    G([6, 4, 5, {"n": 8, "a": 0.08}, {"n": 7, "w": 1.6, "wb": FLUO}], to="L2-0.10")
+    G([{"n": 10, "wb": FLUO_L}, {"n": 15, "w": 1.4, "wb": FLUO}], to="L3-0.10")
+    c.shot(16, a=0.20, to="L4-0.10", wb=FLUO, note="the sorting line")
     G([17, 19], to="L5-0.10")
     c.shot(21, a=0.10, to="B-0.40", note="the yellow ones")
     c.mark("h2")
     c.say("h2", lead=0.0)
     c.shot(32, a=0.30, to="L1-0.08", note="a chick on the belt")
-    c.shot(20, a=0.10, to="L2-0.10", restore=WEB, note="the other belt")
+    c.shot(20, a=0.10, to="L2-0.10", restore=WEB, wb=FLUO, note="the other belt")
     G([23, 29], to="L3-0.08")
     G([24, {"n": 22, "fx": drain(0.0, 0.5, 0.4, 2.0)}], to="E3+0.30")
     c.mark("grinder")
@@ -388,11 +407,11 @@ def build():
       fx={"mono": 0.3})
     c.mark("quotes1")
     # the workers' own words, under hidden camera (Dominion's subtitles cropped out; recaptioned)
-    c.shot(103, a=0.05, dur=0.80, frame=PILLAR, restore=WEB, fx={"mono": 0.3}, voice=True, nat_db=4,
+    c.shot(103, a=0.05, dur=0.80, frame=PILLAR, restore=WEB, fx={"mono": 0.3}, voice=True, nat_lvl=-27.0,
            note="hidden camera")
     # ... and the frame stops on the last word: a living freeze that drains while the narrator speaks
     c.shot(104, t="28:09.32", dur=8.96 + 3.2, freeze=3.2, frame=[0.13, 0.16, 0.74], restore=WEB,
-           fx=drain(0.3, 1.0, 9.0, 11.0), voice=True, nat_db=4, tail=0.45, note="their bones / freeze",
+           fx=drain(0.3, 1.0, 9.0, 11.0), voice=True, nat_lvl=-21.0, tail=0.45, note="their bones / freeze",
            caps=[("28:08.99", "28:11.06", "how often do their bones break?"),
                  ("28:11.41", "28:13.26", "every time I've got one they're broken."),
                  ("28:13.64", "28:14.84", "every single time."),
@@ -441,7 +460,7 @@ def build():
     G([197, 214, 200], to="L2-0.08")
     G([{"n": 215, "restore": WEB}, {"n": 216, "restore": WEB}, 218], to="B+0.40")
     c.mark("farmer")
-    FARM = dict(restore=WEB, voice=True, nat_db=6, fx={"mono": 0.25})
+    FARM = dict(restore=WEB, voice=True, nat_lvl=-21.0, fx={"mono": 0.25})
     c.shot(223, t="34:25.64", dur=4.48, frame=[0.14, 0.14, 0.72], note="the farmer",
            caps=[("34:25.62", "34:27.68", "I killed 465 in there."),
                  ("34:27.70", "34:30.20", "was near on 1000 birds I killed in 3 sheds.")], **FARM)
@@ -497,16 +516,16 @@ def build():
     G([315, 318, 321], to="L4-0.08", restore=NIGHT)
     c.shot(322, t="39:31.56", to="B+0.20", restore=NIGHT, note="head-on")
     c.mark("worst_pre")
-    c.shot(325, a=0.20, dur=2.4, note="the truck")
-    c.shot(326, a=0.08, dur=1.20, note="a face in the crate")
-    c.shot(331, a=0.10, dur=2.0, fx=drain(0.0, 1.0, 0.0, 1.8), note="the line")
-    c.shot(332, a=0.20, dur=3.4, fx=GREY, nat_db=-2, note="shackles")
+    c.shot(325, a=0.20, dur=2.4, nat_lvl=-31.0, note="the truck")
+    c.shot(326, a=0.08, dur=1.20, nat_lvl=-31.0, note="a face in the crate")
+    c.shot(331, a=0.10, dur=2.0, fx=drain(0.0, 1.0, 0.0, 1.8), nat_lvl=-30.0, note="the line")
+    c.shot(332, a=0.20, dur=3.4, fx=GREY, nat_lvl=-29.0, note="shackles")
     c.mark("music_cut")
-    c.shot(339, a=0.30, dur=2.8, fx=GREY, nat_db=-2, note="the trough")
+    c.shot(339, a=0.30, dur=2.8, fx=GREY, nat_lvl=-30.0, note="the trough")
     c.mark("worst")
-    c.shot(340, a=0.40, dur=4.0, fx=GREY, nat_db=-2, note="the blade")
+    c.shot(340, a=0.40, dur=4.0, fx=GREY, nat_lvl=-29.0, note="the blade")
     c.mark("worst_end")
-    c.shot(345, a=0.30, dur=4.4, fx=GREY, nat_db=-6, freeze=1.2, fade_out=1.4, note="after")
+    c.shot(345, a=0.30, dur=4.4, fx=GREY, nat_lvl=-34.0, freeze=1.2, fade_out=1.4, note="after")
     c.mark("aftermath")
     c.black(1.6)
 
@@ -530,7 +549,7 @@ def sound(c):
     m = c.marks
     # cold open: analogue winter's pad, stopped dead at the junction; its bass returns under the title
     c.cue("analogue", m["huddle"] - 0.3, src_in=0.0, dur=m["junction"] - m["huddle"] + 0.3, fade_in=1.2, fade_out=0.03,
-          gain_db=-1.0, duck_db=7.0)
+          gain_db=15.0, duck_db=7.0)
     c.cue("analogue", m["card_hens"], src_in=11.0, dur=m["hatchery"] - m["card_hens"] + 3.0, fade_in=0.4, fade_out=3.0,
           gain_db=-3.0)
     # hatchery: home, the life world; out for the grinder
