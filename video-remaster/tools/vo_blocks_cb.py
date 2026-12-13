@@ -3,7 +3,7 @@ block, every line checked by speech recognition and re-taken if a word is wrong.
 
 usage (TTS venv):
   work/venv_tts/bin/python tools/vo_blocks_cb.py film/ch02_chickens/narration.json work/ch02/vo_cb \
-      --ref work/voice_v2/ref_elder.wav [--pause-scale 0.8] [block_id ...]
+      --ref work/voice_v2/ref_elder.wav [--pause-scale 0.8] [--tries 4] [block_id ...]
 
 Same outputs as tools/vo_blocks.py: <out>/<id>.wav (48 kHz, -16 LUFS) and <out>/timings.json
   {id: {"file": ..., "dur": s, "lines": [{"text", "start", "end"}, ...]}}
@@ -58,7 +58,8 @@ def main():
     spec_path, out_dir = args[0], args[1]
     ref = args[args.index("--ref") + 1]
     ps = float(args[args.index("--pause-scale") + 1]) if "--pause-scale" in args else 0.8
-    skip = {i for i, a in enumerate(args) if a in ("--ref", "--pause-scale")}
+    tries = int(args[args.index("--tries") + 1]) if "--tries" in args else 4
+    skip = {i for i, a in enumerate(args) if a in ("--ref", "--pause-scale", "--tries")}
     skip |= {i + 1 for i in skip}
     only = {a for i, a in enumerate(args[2:], 2) if i not in skip} or None
     spec = json.load(open(spec_path))
@@ -74,7 +75,7 @@ def main():
         parts, tim, t = [np.zeros(int(LEAD * dsp.SR))], [], LEAD
         seed = zlib.crc32(b["id"].encode()) % 10000
         for li, (text, pause) in enumerate(b["lines"]):
-            y, wer, diffs, dur_ok, k = best_take(model, text, ref, seed + li * 7)
+            y, wer, diffs, dur_ok, k = best_take(model, text, ref, seed + li * 7, tries=tries)
             report.append({"block": b["id"], "line": li, "wer": round(wer, 3), "take": k, "diffs": diffs[:4]})
             tim.append({"text": text, "start": round(t, 3), "end": round(t + len(y) / dsp.SR, 3)})
             parts.append(y)
@@ -92,7 +93,10 @@ def main():
         timings[b["id"]] = {"file": p, "dur": round(len(x) / dsp.SR, 3), "lines": tim}
         json.dump(timings, open(tpath, "w"), indent=1)
         print(f"BLOCK {b['id']} {len(x) / dsp.SR:.2f}s", flush=True)
-    json.dump(report, open(os.path.join(out_dir, "asr_report.json"), "w"), indent=1)
+    rpath = os.path.join(out_dir, "asr_report.json")
+    done = {r["block"] for r in report}
+    old = [r for r in json.load(open(rpath)) if r["block"] not in done] if os.path.exists(rpath) else []
+    json.dump(old + report, open(rpath, "w"), indent=1)
 
 
 if __name__ == "__main__":

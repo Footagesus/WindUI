@@ -367,11 +367,17 @@ class Cut:
     def mute(self, a, b):
         self.silence.append([round(a, 3), round(b, 3)])
 
+    def duck(self, t0, t1, depth_db=9.0, attack=0.6, release=1.2):
+        """The music steps back (not out) from t0 to t1: under voices in the footage, or a held moment."""
+        self.dips.append({"t": round(t0 + attack, 3), "depth_db": depth_db, "attack": attack,
+                          "hold": round(max(0.0, t1 - t0 - attack), 3), "release": release})
+
 
 # Callout circles on the frozen crate (#10), measured on the freeze frame: (cx, cy, r) as
 # fractions of the frame (r of its height)
 CIRC_M = (0.41, 0.50, 0.13)     # the pale chick, centre left
 CIRC_F = (0.685, 0.375, 0.075)  # the brown chick, upper right
+CIRC_CRATE = (0.53, 0.50, 0.17)  # the face behind the crate bars (#326), measured on its freeze frame
 
 
 # ======================================================================================
@@ -531,33 +537,90 @@ def build():
     c.throw("W5:driven-0.03", "E5+0.05", delay=0.36, fb=0.4, wet_db=-9.0)
     c.shot(45, a=0.10, to="B-0.05", nat=False, note="aerial: egg farms")
     # ---------------------------------------------------------------- CAGES --------
+    # Rebuilt Dec 13 in the open's language (feedback: "no flashes, no motion graphics, the
+    # music cuts, it shows the graphic scenes"): a chapter title on a hit, the numbers as
+    # graphics, the dead grey and soft behind black bars, a freeze on the workers' last word.
     c.set_part("two")
     c.mark("cages")
-    c.shot(48, a=0.10, dur=2.6, nat=False, note="aerial: sheds")
-    c.say("c1", lead=0.6)
+    t_p2 = c.t
+    c.riser_into(t_p2 + 0.05, 1.4, level_db=-13.0)
+    c.hit(t_p2 + 0.05, 0.8, shake=False, boom=True)
+    c.ev(type="chapter", t0=t_p2 + 0.05, t1=t_p2 + 3.1, kicker="part two  ·  egg-laying hens", title="the cages")
+    c.ev(type="dim", t0=t_p2, t1=t_p2 + 3.3, ramp=0.6, amount=0.42, blur=0.010)
+    c.shot(48, a=0.10, dur=3.2, nat=False, note="aerial: sheds (title)")
+    c.say("c1", lead=-0.3)
     E = {"expo": 0.2}
-    c.shot(51, a=0.04, to="W0:cage-0.38", frame=[0.11, 0.0, 0.78], note="battery cages", **E)
-    c.shot(55, a=0.06, dur=0.96, expo=0.10, note="an eye behind the wire")
-    G([{"n": 91, "w": 2}, 65], to="L2-0.08", **E)      # the length of one shed
+    # "Two in every three will live in a cage." - the rows, then the eye from the tease, paid off
+    G([{"n": 51, "a": 1.16, "frame": [0.11, 0.0, 0.78], "w": 1.5}, {"n": 60, "a": 0.06}, {"n": 61, "a": 0.04}],
+      to="W0:cage-0.06", **E)                      # 51 opens on a fade from black in the source: in past it
+    t_eye = c.t
+    c.text(c.anchor("W0:Two-0.04"), t_eye - 0.12, "2 IN 3", sub="will live in a cage", anim="pop", size=0.15)
+    c.ev(type="dim", t0=c.anchor("W0:Two-0.25"), t1=t_eye - 0.05, ramp=0.3, amount=0.30, blur=0.002)
+    c.shot(55, a=0.06, dur=0.96, expo=0.10, move={"s0": 1.0, "s1": 1.10, "easing": "out"}, note="an eye behind the wire")
+    c.swoosh(t_eye, "crash", flash=0.55, level_db=-7.0)
+    # "Up to a hundred thousand birds to a shed."
+    G([{"n": 53, "a": 0.06}, {"n": 91, "a": 0.20, "w": 1.6}], to="L2-0.08", **E)
+    t_n = c.anchor("L1+0.05")
+    c.ev(type="counter", t0=t_n, t1=c.anchor("E1+0.55"), value=100000, count=1.5, sub="birds to a shed",
+         pos=[0.5, 0.45], size=0.12)
+    c.ev(type="dim", t0=t_n - 0.25, t1=c.anchor("E1+0.55"), ramp=0.35, amount=0.32, blur=0.003)
+    c.snd("ticks", t_n, seconds=1.5, bpm=720.0, level_db=-21.0, accel=-0.75)
+    c.snd("text_hit", t_n + 1.5, level_db=-11.0)
+    # "Each one gets less floor than a sheet of paper." - a sheet's outline drawn over them
     c.shot(68, a=0.30, to="L3-0.08", note="less than a sheet of paper", **E)
+    t_r = c.anchor("W2:sheet-0.45")
+    c.ev(type="rect", t0=t_r, t1=c.anchor("E2+0.9"), cx=0.5, cy=0.53, w=0.30, h=0.42, label="a sheet of paper")
+    c.snd("swish", t_r, level_db=-10.0)
+    # "They cannot spread their wings." - the frame closes in
+    t67 = c.t
     c.shot(67, a=0.20, to="L4-0.08", note="cannot spread their wings", **E)
+    c.ev(type="punch", t=t67, amt=0.07, attack=2.0, until=c.t)
+    # "They lay almost every day. Three hundred eggs a year." / "A wild hen lays about a dozen."
     G([69, 71], to="W4:Three-0.05", **E)
-    G([{"n": 72, "a": 0.20, "w": 3, "expo": 0.15}, 63], to="L6-0.08", **E)
+    t3 = c.t
+    c.shot(72, a=0.20, to="L5-0.08", expo=0.15, note="eggs, rolling")
+    G([{"n": 73, "a": 0.06}, {"n": 66, "a": 0.06}, {"n": 58, "a": 0.06}], to="L6-0.08", **E)
+    t12 = c.anchor("W5:dozen-0.45")
+    t_e5 = c.anchor("E5+0.6")
+    c.ev(type="counter", t0=t3, t1=t_e5, value=300, count=1.1, sub="eggs a year  ·  caged", pos=[0.32, 0.45], size=0.12)
+    c.ev(type="counter", t0=t12, t1=t_e5, value=12, count=0.6, sub="eggs a year  ·  wild", pos=[0.68, 0.45],
+         size=0.12, color="ash")
+    c.ev(type="dim", t0=t3 - 0.2, t1=t_e5, ramp=0.35, amount=0.32, blur=0.003)
+    c.snd("ticks", t3, seconds=1.1, bpm=600.0, level_db=-22.0, accel=-0.75)
+    c.snd("text_hit", t3 + 1.1, level_db=-11.0)
+    c.snd("text_hit", t12 + 0.6, level_db=-12.0, seed=7)
+    # "Their feathers fall out." / "Their combs turn pale." - the colour goes with the comb
     G([75, 76], to="L7-0.08", **E)
-    G([78, 77, 87], to="B-0.60", **E)
+    G([78, 77, {"n": 87, "fx": drain(0.0, 0.8, 0.1, 0.8)}], to="B-0.60", **E)
     c.mark("c2")
     c.say("c2", lead=-0.2)
-    # "Some die in the cage." / "The others go on living on top of them." / "... die in the waste below."
-    G([{"n": 80, "a": 0.06, "fx": drain(0.0, 0.7, 0.2, 0.9)}, {"n": 86, "a": 0.06, "fx": {"mono": 0.7}},
-       {"n": 89, "a": 0.06, "fx": {"mono": 0.7}}], to="L1-0.08", **E)
-    G([90, 74, 88], to="L2-0.08", fx={"mono": 0.7}, **E)
+    # "Some die in the cage." / "The others go on living on top of them." - the dead, grey and soft
+    t_c2 = c.t
+    G([{"n": 80, "a": 0.06}, {"n": 86, "a": 0.06}, {"n": 89, "a": 0.06}], to="L1-0.08", fx=GREY, **E)
+    G([90, 74, {"n": 88, "a": 0.06}], to="L2-0.08", fx=GREY, **E)
+    t_pit = c.t
+    # "The ones that get out of the cages die in the waste below." / "No one comes for them."
     G([{"n": 92, "w": 1.3}, 93, 95], to="L3-0.08", fx={"mono": 0.75}, **E)
     G([96, {"n": 97, "w": 2}], to="B+0.20", fx={"mono": 0.8}, expo=0.25)
+    c.hit(t_c2, 0.9, shake=False, sub=True)
+    c.ev(type="censor", t0=t_c2, t1=t_pit + 0.05, sigma=0.009, ramp=0.2, dark=0.15, desat=1.0)
+    c.ev(type="letterbox", t0=t_c2 - 0.1, t1=c.t + 0.2, ramp=0.5)
+    c.snd("heartbeat", t_c2 + 0.3, seconds=7.0, bpm_start=56.0, bpm_end=50.0, level_db=-22.0)
+    c.throw("W3:for-0.02", "E3+0.05", delay=0.38, fb=0.45, wet_db=-8.0)
     c.mark("c3")
     c.say("c3", lead=0.0)
+    # "At eighteen months, they are spent." / "They are pulled out of the cages and stuffed into crates."
     c.shot(98, a=0.30, to="L1-0.08", expo=0.15, fx=drain(0.8, 0.3, 0.0, 1.5), note="spent")
+    t18 = c.anchor("W0:eighteen-0.04")
+    c.text(t18, c.anchor("E0+0.5"), "18 MONTHS", anim="pop", size=0.13)
+    c.ev(type="flash", t=t18, attack=0.03, hold=0.0, decay=0.25, peak=0.35)
+    t_hc = c.t
     G([{"n": 100, "a": 0.06}, {"n": 101, "a": 0.06}, {"n": 102, "a": 0.06}], to="E1+0.0", frame=PILLAR, restore=WEB,
       fx={"mono": 0.3})
+    c.ev(type="rgb", t=t_hc, dur=0.22, px=8)
+    c.snd("glitch", t_hc - 0.02, level_db=-24.0, dur=0.3)
+    c.ev(type="lower", t0=t_hc + 0.25, t1=c.t - 0.15, title="hidden camera", sub="catching spent hens")
+    c.snd("swish", t_hc + 0.25, level_db=-10.0)
     c.mark("quotes1")
     # the workers' own words, under hidden camera (Dominion's subtitles cropped out; recaptioned)
     c.shot(103, a=0.05, dur=0.80, frame=PILLAR, restore=WEB, fx={"mono": 0.3}, voice=True, nat_lvl=-27.0,
@@ -569,51 +632,121 @@ def build():
                  ("28:11.41", "28:13.26", "every time I've got one they're broken."),
                  ("28:13.64", "28:14.84", "every single time."),
                  ("28:16.48", "28:18.63", "stop your whinging or I'll break your other leg.")])
+    t_fz2 = c.t - 3.2
+    c.ev(type="flash", t=t_fz2, attack=0.02, hold=0.03, decay=0.45, peak=0.8)
+    c.ev(type="punch", t=t_fz2, amt=0.06, attack=0.3, until=c.t)
+    c.snd("shutter", t_fz2 - 0.01, level_db=-9.5)
+    c.snd("boom", t_fz2, level_db=-15.0)
+    c.duck(c.marks["quotes1"] - 0.4, t_fz2, depth_db=9.0)       # the music steps back for their voices
     c.mark("c4")
     c.say("c4", lead=-3.0)
-    G([106, 105], to="W1:or-0.05", fx={"mono": 0.9})
+    c.throw("W0:handling-0.03", "E0+0.05", delay=0.36, fb=0.42, wet_db=-9.0)
+    # "Then they are gassed, or trucked to slaughter." / "New hens take their place."
+    t_bag = c.t
+    G([106, {"n": 105, "a": 0.10}], to="W1:or-0.05", fx=GREY)
+    c.ev(type="censor", t0=t_bag, t1=c.t + 0.05, sigma=0.008, ramp=0.15, dark=0.12, desat=1.0)
+    c.ev(type="letterbox", t0=t_bag - 0.1, t1=c.t + 0.2, ramp=0.4)
+    c.snd("boom", c.anchor("W1:gassed-0.02"), level_db=-15.0)
+    t_tr = c.t
     G([{"n": 107, "fx": drain(0.9, 0.2, 0.0, 1.0)}, 136], to="L2-0.08")
-    G([108, 109, 41], to="B+0.10")
+    c.swoosh(t_tr, "whip", direction=1, level_db=-7.0)
+    G([108, 109], to="W2:take-0.05")
+    t_new = c.t
+    c.shot(41, a=0.06, to="B-0.30", note="new hens")              # the source fades out at its end
+    c.swoosh(t_new, "crash", flash=0.45, level_db=-8.0)
 
     # ---------------------------------------------------------------- FREE RANGE ---
     c.mark("free")
     c.say("f1", lead=0.3)
+    t_fr = c.t
     c.shot(110, a=0.20, to="W0:bigger-0.05", frame=[0.0, 0.15, 0.85], nat=False, note="aerial: free range")
+    c.ev(type="lower", t0=t_fr + 0.3, t1=c.t + 0.6, title="free range", sub="egg-laying hens")
+    c.snd("swish", t_fr + 0.3, level_db=-10.0)
     c.shot(113, a=0.20, to="L1-0.08", note="the shed")
+    # "A hen can know about a hundred faces." / "Here, there are thousands."
     G([119, 116], to="L2-0.08")
+    t_fc = c.anchor("W1:hundred-0.40")
+    c.ev(type="counter", t0=t_fc, t1=c.anchor("E1+0.4"), value=100, count=0.8, sub="faces a hen can know",
+         pos=[0.5, 0.45], size=0.12)
+    c.ev(type="dim", t0=t_fc - 0.2, t1=c.anchor("E1+0.4"), ramp=0.3, amount=0.30, blur=0.003)
+    c.snd("text_hit", t_fc + 0.8, level_db=-12.0)
+    t_th = c.t
     c.shot(118, a=0.10, to="L3-0.08", note="thousands")
+    c.swoosh(t_th, "crash", flash=0.5, level_db=-7.0)
+    c.text(c.anchor("W2:thousands-0.04"), c.anchor("E2+0.5"), "THOUSANDS", anim="pop", size=0.14)
+    # "The weak are pecked by the others, with nowhere to go."
+    t_pk = c.t
     G([122, 123], to="L4-0.08")
+    c.ev(type="punch", t=t_pk, amt=0.05, attack=2.2, until=c.t)
+    # "They are sent to slaughter at eighteen months too." / "A hen can live ten years."
+    t_sl = c.t
     c.shot(145, a=0.40, to="L5-0.08", fx=GREY, nat_db=-4, note="shackle line")
+    c.ev(type="letterbox", t0=t_sl - 0.1, t1=c.t + 0.2, ramp=0.4)
     c.shot(120, a=0.10, to="B+0.05", note="ten years")
+    t_bar = c.anchor("W4:eighteen-0.6")
+    c.ev(type="bar", t0=t_bar, t1=c.anchor("E5+0.7"), left="hatched", right="10 years",
+         **{"from": 0.0, "to": 18.0}, unit="months", dur=1.2, decimals=0, fill=0.15)
+    c.snd("swish", t_bar, level_db=-11.0)
+    c.snd("text_hit", t_bar + 1.5, level_db=-11.0)
     c.black(0.6)
 
     # ---------------------------------------------------------------- THE SHEDS ----
     c.set_part("three")
     c.mark("card_meat")
-    c.card("chapter", 4.0, numeral="meat chickens", title="the sheds", fade_in=0.9, fade_out=1.0)
-    c.black(0.4)
+    t_p3 = c.t
+    c.riser_into(t_p3 + 0.05, 1.6, level_db=-13.0)
+    c.hit(t_p3 + 0.05, 0.8, shake=False, boom=True)
+    c.ev(type="chapter", t0=t_p3 + 0.05, t1=t_p3 + 3.3, kicker="part three  ·  meat chickens", title="the sheds")
+    c.ev(type="dim", t0=t_p3, t1=t_p3 + 3.5, ramp=0.6, amount=0.42, blur=0.010)
     c.mark("s1")
-    c.say("s1", lead=0.8)
-    c.shot(152, a=1.00, to="L1-0.08", note="another breed")
-    G([268, 267], to="L2-0.08")
-    G([{"n": 154, "frame": [0.10, 0.0, 0.80]}, 155], to="W2:And-0.05", nat=False)
+    c.say("s1", lead=2.6)
+    c.shot(152, a=1.00, to="L1-0.08", note="another breed (title)")
+    # "They are built to grow, and fast."
+    c.shot(267, a=0.12, to="W1:fast-0.04", note="built to grow")
+    c.swoosh(c.t, "crash", flash=0.4, level_db=-7.0)
+    c.shot(268, a=0.12, to="L2-0.08", note="and fast")
+    # "Their hatchery has a grinder too. And a gas box." / "For the ones not expected to reach weight."
+    G([{"n": 154, "frame": [0.10, 0.0, 0.80]}, {"n": 155, "frame": [0.10, 0.0, 0.80]}], to="W2:And-0.05", nat=False)
+    t_gb = c.t
     c.shot(160, a=0.20, to="L3-0.08", frame=[0.10, 0.15, 0.80], restore=WEB, note="the gas box")
+    c.ev(type="rgb", t=t_gb, dur=0.18, px=6)
+    c.snd("glitch", t_gb - 0.02, level_db=-26.0, dur=0.26)
     G([{"n": 161, "frame": [0.15, 0.15, 0.80]}, 162], to="E3+0.25")
     c.mark("ir")
-    # the box, inside, in infrared: the same huddle as the opening. Held, no words, no music.
+    # the box, inside, in infrared: the same huddle as the opening. Held; a heartbeat slows and stops.
+    t_ir = c.t
     c.shot(170, t="31:53.00", dur=9.6, restore=NIGHT, shadow=1.0, fx={"breath": 0.004}, nat_db=-6,
-           note="IR: inside the box")
+           move={"s0": 1.0, "s1": 1.06}, note="IR: inside the box")
+    c.ev(type="lower", t0=t_ir + 0.4, t1=t_ir + 4.2, title="inside the gas box", sub="infrared camera")
+    c.snd("swish", t_ir + 0.4, level_db=-11.0)
+    c.snd("heartbeat", t_ir - 0.6, seconds=9.0, bpm_start=66.0, bpm_end=42.0, stop_at=7.6, level_db=-19.0)
+    c.duck(t_ir - 1.0, c.t - 0.5, depth_db=8.0, attack=1.2, release=2.0)
     c.mark("ir_end")
     c.say("s1b", lead=-0.3)
     c.shot(179, a=0.10, to="E0+0.10", note="day-old chicks, crates")
+    t_af = c.t
     c.shot(185, a=0.10, dur=3.6, nat=False, note="aerial: broiler sheds")
+    c.swoosh(t_af, "whip", direction=-1, level_db=-7.0)
+    c.ev(type="lower", t0=t_af + 0.35, t1=c.t - 0.1, title="a broiler farm", sub="meat chickens")
+    c.snd("swish", t_af + 0.35, level_db=-11.0)
     c.mark("s2")
     c.say("s2", lead=0.2)
+    # "Forty to sixty thousand to a shed."
     G([196, {"n": 209, "frame": LABEL_BL}], to="L1-0.08")
-    G([197, 214, 200], to="L2-0.08")
-    G([{"n": 215, "restore": WEB}, {"n": 216, "restore": WEB}, 218], to="B+0.40")
+    c.text(c.anchor("W0:Forty-0.04"), c.anchor("E0+0.5"), "40,000 – 60,000", sub="to a shed", anim="pop", size=0.11)
+    # "In the first week, hundreds die every day."
+    G([197, 214, {"n": 200, "fx": drain(0.0, 0.8, 0.4, 1.4)}], to="L2-0.08")
+    c.snd("heartbeat", c.anchor("L1-0.2"), seconds=5.0, bpm_start=60.0, bpm_end=54.0, level_db=-22.0, seed=9)
+    # "The weak are killed by hand." - grey, soft, black bars, into the farmer's own words
+    t_k = c.t
+    G([{"n": 215, "restore": WEB}, {"n": 216, "restore": WEB}, 218], to="B+0.40", fx=GREY)
+    g = c.starts(3)
+    c.hit(t_k, 0.9, shake=False, sub=True)
+    c.ev(type="censor", t0=g[1], t1=c.t + 0.05, sigma=0.009, ramp=0.15, dark=0.15, desat=1.0)
+    c.ev(type="letterbox", t0=t_k - 0.1, t1=c.t + 0.4, ramp=0.5)
     c.mark("farmer")
     FARM = dict(restore=WEB, voice=True, nat_lvl=-21.0, fx={"mono": 0.25})
+    t_fa = c.t
     c.shot(223, t="34:25.64", dur=4.48, frame=[0.14, 0.14, 0.72], note="the farmer",
            caps=[("34:25.62", "34:27.68", "I killed 465 in there."),
                  ("34:27.70", "34:30.20", "was near on 1000 birds I killed in 3 sheds.")], **FARM)
@@ -621,6 +754,8 @@ def build():
            caps=[("34:30.22", "34:32.14", "it's not just the sick ones I kill."),
                  ("34:32.16", "34:34.55", "I kill stuff that still runs,"),
                  ("34:34.57", "34:36.13", "but I know it's no good.")], **FARM)
+    t_neck = c.t
+    FARM["fx"] = GREY
     c.shot(227, t="34:40.40", dur=5.32, frame=[0.12, 0.0, 0.72], note="by the neck",
            caps=[("34:40.47", "34:43.66", "but all I do is, I just grab them by the back of the neck...")], **FARM)
     c.shot(228, t="34:45.88", dur=2.24, frame=[0.12, 0.0, 0.72], note="no cheeping",
@@ -629,56 +764,154 @@ def build():
            caps=[("34:48.28", "34:49.28", "neck's broken."),
                  ("34:49.29", "34:50.29", "can't chirp."),
                  ("34:53.09", "34:55.46", "you know you've done it right when he can't chirp.")], **FARM)
+    c.ev(type="censor", t0=t_neck, t1=c.t + 0.05, sigma=0.009, ramp=0.25, dark=0.12, desat=1.0)
+    c.ev(type="letterbox", t0=t_neck - 0.3, t1=c.t + 0.4, ramp=0.5)
+    c.snd("sub_drop", t_neck, level_db=-16.0)
+    c.duck(t_fa - 0.3, c.t, depth_db=9.0)                        # the music steps back for his voice
     c.mark("farmer_end")
-    c.shot(230, a=0.30, dur=4.0, frame=LABEL_BL, nat_db=-4, note="one week old")
+    t_wk = c.t
+    c.shot(230, a=0.30, dur=4.0, frame=LABEL_BL, nat_db=-4, move={"s0": 1.0, "s1": 1.05}, note="one week old")
+    c.text(t_wk + 0.4, c.t - 0.25, "ONE WEEK OLD", anim="rise", size=0.06, pos=[0.5, 0.80], sound=False)
+    c.snd("swish", t_wk + 0.35, level_db=-11.0)
     c.mark("s3")
     c.say("s3", lead=-0.62)
+    # "They fall, their bodies and faces lying flat, crushed straight into the dirt."
     c.shot(238, a=0.10, to="W0:their-0.05", note="they fall")
     c.shot(240, a=0.20, to="W0:crushed-0.05", note="lying flat")
+    t_cr = c.t
     G([198, 203], to="L1-0.08")
+    c.ev(type="flash", t=t_cr, attack=0.03, hold=0.0, decay=0.35, peak=0.35)
+    c.ev(type="punch", t=t_cr, amt=0.05, attack=1.5, until=c.t)
+    c.snd("boom", t_cr, level_db=-14.0)
+    # "Their own siblings step over them, crawling across broken backs and deformed limbs."
     c.shot(247, a=0.20, to="W1:crawling-0.05", note="siblings step over")
-    G([{"n": 251, "fx": {"mono": 0.6}}, 241, 239, 205], to="B+0.10")
+    t_dd = c.t
+    G([{"n": 251, "fx": GREY}, {"n": 241, "fx": GREY}, {"n": 239, "fx": {"mono": 0.6}}, {"n": 205, "fx": {"mono": 0.6}}],
+      to="B+0.10")
+    g = c.starts(4)
+    c.ev(type="censor", t0=t_dd, t1=g[2] + 0.04, sigma=0.009, ramp=0.12, dark=0.12, desat=1.0)
+    c.throw("W1:deformed-0.02", "E1+0.05", delay=0.38, fb=0.45, wet_db=-8.0)
     c.mark("s4")
     c.say("s4", lead=0.2)
+    # "They grow until there is no floor left." / "The shed is not cleaned for weeks."
     c.shot(242, a=0.20, to="L1-0.08", frame=LABEL_TL, note="no floor left")
     c.shot(265, a=0.10, to="L2-0.08", note="not cleaned")
-    G([245, 249, 250], to="L3-0.08", fx={"mono": 0.7})
+    # "The ammonia burns their skin."
+    G([245, {"n": 249, "a": 0.06}, {"n": 250, "a": 0.06}], to="L3-0.08", fx={"mono": 0.7})
+    g = c.starts(3)
+    c.ev(type="censor", t0=g[1], t1=c.t + 0.04, sigma=0.008, ramp=0.12, dark=0.10, desat=0.8)
+    # "Their lungs breathe heavily." - the frame breathes with them
+    t_lu = c.t
     G([{"n": 270, "fx": drain(0.7, 0.2, 0.0, 1.2)}, 272], to="L4-0.08")
+    c.ev(type="pulse", t0=t_lu, t1=c.t, bpm=36.0, depth=0.10, ramp=0.4)
+    for k in range(2):
+        c.snd("breath", t_lu + 0.25 + k * 1.65, kind="in", dur=0.85, level_db=-31.0, seed=6 + k)
+        c.snd("breath", t_lu + 1.05 + k * 1.65, kind="out", dur=0.75, level_db=-33.0, seed=16 + k)
+    # "Three kilograms in thirty-five days." - the growth, as a line
+    t_35 = c.t
     c.shot(266, a=0.10, to="L5-0.08", note="35 days")
+    c.ev(type="bar", t0=t_35 + 0.1, t1=c.t + 0.3, left="day 1", right="day 35", **{"from": 0.04, "to": 3.0},
+         unit="kg", dur=1.8, decimals=2)
+    c.snd("swish", t_35 + 0.1, level_db=-11.0)
+    c.snd("ticks", t_35 + 0.4, seconds=1.8, bpm=480.0, level_db=-23.0, accel=0.5)
+    c.snd("text_hit", t_35 + 2.2, level_db=-11.0)
+    # "Their legs give way under it." / "Their hearts give out." - a heartbeat stops on the word
     c.shot(275, a=0.10, to="L6-0.08", fx={"mono": 0.4}, note="legs give way")
-    c.shot(283, a=0.10, to="B+0.0", fx={"mono": 0.6}, note="hearts give out")
+    t_ht = c.t
+    c.shot(283, a=0.10, to="B+0.0", fx=drain(0.6, 1.0, 1.0, 1.8), note="hearts give out")
+    t_out = c.anchor("W6:out+0.2")
+    hb0 = t_ht - 3.5
+    c.snd("heartbeat", hb0, seconds=6.0, bpm_start=66.0, bpm_end=52.0, stop_at=round(t_out - hb0 - 0.3, 2),
+          level_db=-19.0, seed=12)
+    c.ev(type="flash", t=t_out, attack=0.03, hold=0.03, decay=0.5, peak=0.40)
+    c.snd("sub_drop", t_out, level_db=-15.0)
     c.mark("s5")
     c.say("s5", lead=0.0)
-    c.shot(295, a=0.40, to="L1-0.10", frame=LABEL_TL, move={"s0": 1.0, "s1": 1.035}, note="holding out")
-    G([{"n": 300, "frame": LABEL_TL}, 301], to="B+0.40")
+    # "They struggle to grasp onto life, holding out for a better future for themselves."
+    c.shot(295, a=0.40, to="L1-0.10", frame=LABEL_TL, move={"s0": 1.0, "s1": 1.06}, note="holding out")
+    # "A future that isn't coming." - the frame stops, the colour leaves
+    c.shot(300, a=0.12, to="W1:that-0.05", frame=LABEL_TL, note="a future")
+    d301 = fr(c.anchor("B+0.40")) - c.t
+    fz301 = round(max(0.0, d301 - 1.0), 2)
+    c.shot(301, a=0.12, to="B+0.40", freeze=fz301, frame=LABEL_TL, fx=drain(0.0, 1.0, 1.0, 1.5),
+           note="that isn't coming (freeze)")
+    t_fz3 = c.t - fz301
+    c.ev(type="flash", t=t_fz3, attack=0.02, hold=0.02, decay=0.4, peak=0.55)
+    c.ev(type="punch", t=t_fz3, amt=0.05, attack=0.3, until=c.t)
+    c.snd("shutter", t_fz3 - 0.01, level_db=-9.5)
+    c.throw("W1:coming-0.02", "E1+0.05", delay=0.40, fb=0.48, wet_db=-8.0)
+    c.dips.append({"t": round(c.anchor("W1:that-0.1"), 3), "depth_db": 5.0, "attack": 0.4, "hold": 1.6, "release": 2.2})
     c.mark("s6")
     c.say("s6", lead=0.0)
-    c.shot(299, a=0.20, to="L1-0.08", frame=LABEL_TL, note="tired")
-    G([{"n": 302, "a": 0.10}, 303], to="L2-0.08", frame=LABEL_TL)
-    c.shot(291, a=0.20, to="L3-0.08", frame=LABEL_TL, note="the approved label")
-    c.shot(309, a=0.10, to="B+0.15", frame=LABEL_TL, note="nothing else changes")
+    # "They are tired." / "They are hopeless."
+    c.shot(299, a=0.20, to="L1-0.08", frame=LABEL_TL, fx={"mono": 0.3}, note="tired")
+    G([{"n": 302, "a": 0.10}, 303], to="L2-0.08", frame=LABEL_TL, fx={"mono": 0.5})
+    # "Under the approved label, they get a perch." / "Nothing else changes."
+    c.shot(291, a=0.30, to="L3-0.08", frame=LABEL_TL, note="the approved label")
+    c.text(c.anchor("W2:perch-0.04"), c.anchor("E2+0.6"), "A PERCH", anim="pop", size=0.09, pos=[0.5, 0.74])
+    c.shot(309, a=0.10, to="B+0.15", frame=LABEL_TL, note="nothing else changes (the source fades out)")
 
     # ---------------------------------------------------------------- NIGHT --------
     c.set_part("night")
     c.mark("night")
-    c.say("n1", lead=0.1)
-    c.shot(260, a=0.20, to="L1-0.08", frame=LABEL_BL, shadow=0.8, nat=False, note="dusk")
+    t_p4 = c.t
+    c.riser_into(t_p4 + 0.05, 1.6, level_db=-13.0)
+    c.hit(t_p4 + 0.05, 0.8, shake=False, boom=True)
+    c.ev(type="chapter", t0=t_p4 + 0.05, t1=t_p4 + 2.9, kicker="part four  ·  meat chickens", title="the night")
+    c.ev(type="dim", t0=t_p4, t1=t_p4 + 3.1, ramp=0.6, amount=0.42, blur=0.010)
+    c.say("n1", lead=1.4)
+    c.shot(260, a=0.10, to="L1-0.08", frame=LABEL_BL, nat=False, note="dusk (title)")
+    t_d35 = c.anchor("W0:five-0.05")
+    c.text(t_d35, c.anchor("E0+0.5"), "DAY 35", anim="pop", size=0.15)
+    c.ev(type="flash", t=t_d35, attack=0.03, hold=0.0, decay=0.25, peak=0.35)
+    # "At night, when they are calmest, and cannot see."
     G([312, {"n": 322, "t": "39:27.80", "w": 2}], to="L2-0.08", restore=NIGHT)
+    # "Caught by hand. Jammed into crates."
+    t_cg = c.t
     c.shot(320, a=0.06, to="W2:Jammed-0.05", restore=NIGHT, note="caught by hand")
-    G([316, 324], to="L3-0.08", restore=NIGHT)
+    c.swoosh(t_cg, "whip", direction=1, level_db=-7.0)
+    t_jm = c.t
+    G([316, {"n": 317, "a": 0.06}], to="L3-0.08", restore=NIGHT)
+    c.swoosh(t_jm, "crash", flash=0.4, level_db=-7.0)
+    c.ev(type="shake", t=t_jm, dur=0.6, amp=8.0, rot=0.3, seed=5)
+    # "They try to run, try not to confront the situation,"
     G([315, 318, 321], to="L4-0.08", restore=NIGHT)
-    c.shot(322, t="39:31.56", to="B+0.20", restore=NIGHT, note="head-on")
+    for tt in c.starts(3)[1:]:
+        c.swoosh(tt, "whip", direction=-1 if int(tt * 10) % 2 else 1, level_db=-9.0)
+    # "but they are forced to face it head-on,"
+    c.shot(322, t="39:31.56", to="E4+0.35", restore=NIGHT, note="head-on")
+    c.throw("W4:head-0.02", "E4+0.05", delay=0.40, fb=0.45, wet_db=-8.0)
     c.mark("worst_pre")
-    c.shot(325, a=0.20, dur=2.4, nat_lvl=-31.0, note="the truck")
-    c.shot(326, a=0.08, dur=1.20, nat_lvl=-31.0, note="a face in the crate")
-    c.shot(331, a=0.10, dur=2.0, fx=drain(0.0, 1.0, 0.0, 1.8), nat_lvl=-30.0, note="the line")
-    c.shot(332, a=0.20, dur=3.4, fx=GREY, nat_lvl=-29.0, note="shackles")
+    t_tk = c.t
+    c.shot(325, a=1.25, dur=2.2, nat_lvl=-31.0, note="the truck")         # opens on a fade in the source
+    c.swoosh(t_tk, "whip", direction=1, level_db=-7.0, flash=0.3)
+    # one face in the crate: the frame stops, a red circle, the colour leaves
+    t_fc2 = c.t
+    c.shot(326, a=0.08, dur=2.4, freeze=1.4, nat_lvl=-31.0, fx=drain(0.0, 1.0, 1.0, 1.4), note="a face in the crate")
+    c.ev(type="flash", t=t_fc2 + 1.0, attack=0.02, hold=0.02, decay=0.3, peak=0.6)
+    c.snd("shutter", t_fc2 + 0.99, level_db=-8.0)
+    c.ev(type="circle", t0=t_fc2 + 1.15, t1=c.t + 0.05, cx=CIRC_CRATE[0], cy=CIRC_CRATE[1], r=CIRC_CRATE[2])
+    c.snd("swish", t_fc2 + 1.15, level_db=-11.0)
+    c.shot(331, a=0.10, dur=2.0, fx=drain(0.0, 1.0, 0.0, 1.4), nat_lvl=-30.0, note="the line")
+    t_sh = c.t
+    c.shot(332, a=0.20, dur=3.0, fx=GREY, nat_lvl=-29.0, note="shackles")
+    c.ev(type="censor", t0=t_sh, t1=c.t + 0.04, sigma=0.006, ramp=0.2, dark=0.10, desat=1.0)
     c.mark("music_cut")
-    c.shot(339, a=0.30, dur=2.8, fx=GREY, nat_lvl=-30.0, note="the trough")
+    # the worst moment: a hit, then only the heart and the ring; heavy blur, grey, black bars
+    t_mc = c.t
+    c.riser_into(t_mc, 3.2, level_db=-12.0)
+    c.hit(t_mc, 1.4, shake=False, sub=True)
+    c.snd("ring", t_mc + 0.2, dur=4.0, level_db=-38.0)
+    c.snd("heartbeat", t_mc + 0.3, seconds=9.0, bpm_start=58.0, bpm_end=44.0, level_db=-20.0, seed=21)
+    c.shot(339, a=0.30, dur=2.4, fx=GREY, nat_lvl=-32.0, note="the trough")
     c.mark("worst")
-    c.shot(340, a=0.40, dur=4.0, fx=GREY, nat_lvl=-29.0, note="the blade")
+    c.shot(340, a=0.40, dur=3.2, fx=GREY, nat_lvl=-31.0, note="the blade")
     c.mark("worst_end")
+    t_af2 = c.t
     c.shot(345, a=0.30, dur=4.4, fx=GREY, nat_lvl=-34.0, freeze=1.2, fade_out=1.4, note="after")
+    c.ev(type="censor", t0=t_mc - 0.04, t1=t_af2 + 0.04, sigma=0.030, ramp=0.1, dark=0.32, desat=1.0)
+    c.ev(type="censor", t0=t_af2 - 0.04, t1=c.t, sigma=0.014, ramp=0.2, dark=0.2, desat=1.0)
+    c.ev(type="letterbox", t0=t_sh - 0.4, t1=c.t + 1.6, ramp=0.6)
     c.mark("aftermath")
     c.black(1.6)
 
@@ -688,6 +921,7 @@ def build():
     c.say("end", lead=0.9)
     c.shot(149, a=0.20, dur=6.0, freeze=2.4, nat_db=-8,
            fx={"sight_fade": {"start": 1.6, "end": 6.0, "cx": 0.62, "cy": 0.40}}, note="the eye")
+    c.throw("W0:fades-0.02", "E0+0.05", delay=0.42, fb=0.5, wet_db=-8.0)
     c.mark("eye_end")
     c.black(2.4)
     c.mark("end_card")
@@ -700,7 +934,8 @@ def build():
 
 def sound(c):
     m = c.marks
-    # (Dec 13 rebuild) the music never stops and never cuts: every change is a crossfade.
+    # (Dec 13 rebuild) the music never stops and never cuts: every change is a crossfade, or
+    # happens under a hit. Voices in the footage get the music ducked under them, not removed.
     # cold open: analogue winter's bass lands on the first hit, carries the tease and the line
     c.cue("analogue", m["tease"] - 0.02, src_in=11.0, dur=m["hatchery"] - m["tease"] + 3.5, fade_in=0.08,
           fade_out=3.5, gain_db=-1.0, duck_db=6.0)
@@ -712,30 +947,36 @@ def sound(c):
     t_bip = m["h3"] + 0.7 + h3[1]["start"] - 1.2
     c.cue("bipolar", m["grinder"] - 0.1, src_in=106.0, dur=t_bip - m["grinder"] + 4.6, fade_in=1.0, fade_out=4.5,
           gain_db=1.0, duck_db=5.0)
-    # from the egg farms on: bipolar's build, taken from its middle so it is already moving
-    c.cue("bipolar", t_bip, src_in=16.0, dur=m["quotes1"] - t_bip, fade_in=4.5, fade_out=0.06, gain_db=0.0, duck_db=6.0)
-    # the workers speak: no music. Then the dry line, then music back under the truck
-    c.cue("bipolar", m["c4"] + VO["c4"]["lines"][1]["start"] - 0.3, src_in=104.0,
-          dur=m["free"] - m["c4"] - VO["c4"]["lines"][1]["start"] + 0.6, fade_in=0.8, fade_out=2.5, gain_db=-1.0)
-    # free range: home again, ironic; falls away on the slaughter line
-    t_fr = m["free"]
-    c.cue("home", t_fr, src_in=4.0, dur=m["card_meat"] - t_fr + 1.0, fade_in=1.5, fade_out=2.5, gain_db=-2.0)
-    f1 = VO["f1"]["lines"]
-    c.dry_line(t_fr + 0.3 + f1[4]["start"] - 0.06, t_fr + 0.3 + f1[5]["start"] - 0.1, **{"in": 0.6})
-    # the sheds: fever dream, sparse first; out for the box and for the farmer
-    c.cue("fever", m["card_meat"], src_in=0.0, dur=m["ir"] - m["card_meat"] + 0.1, fade_in=1.0, fade_out=0.08)
-    c.cue("fever", m["ir_end"], src_in=14.0, dur=m["farmer"] - m["ir_end"], fade_in=2.5, fade_out=0.06, gain_db=-1.0)
-    # after the farmer: the build, from the bass entrance, to the cut before the worst moment
-    t_b = m["farmer_end"] + 1.0
-    c.cue("fever", t_b, src_in=31.0, dur=m["music_cut"] - t_b, fade_in=3.0, fade_out=0.04, gain_db=0.0)
-    s5 = VO["s5"]["lines"]
-    c.dry_line(m["s5"] + s5[1]["start"] - 0.06, m["s5"] + s5[1]["end"] + 0.5, **{"in": 0.5})
-    c.mute(m["music_cut"], m["close"])
-    # the close: the bleak midwinter's bass-less ending, then horizons under the end card
-    c.cue("bleak", m["close"] - 0.4, src_in=80.0, dur=m["end_card"] - m["close"] + 0.8, fade_in=2.0, fade_out=2.4,
-          gain_db=-2.0, duck_db=6.0)
-    c.cue("horizons", m["end_card"] - 1.0, src_in=40.0, dur=m["end"] - m["end_card"] + 1.0, fade_in=2.5, fade_out=3.0,
-          gain_db=-3.0)
+    # from the egg farms through the cages: bipolar's build, taken from its middle so it is already
+    # moving; it hands over to analogue winter's bass for the workers' voices
+    x1 = m["quotes1"] - 1.5
+    c.cue("bipolar", t_bip, src_in=16.0, dur=x1 - t_bip + 3.0, fade_in=4.5, fade_out=3.0, gain_db=0.0, duck_db=6.0)
+    # the workers, the trucks: analogue winter, the darkest bed
+    x2 = m["free"] - 1.5
+    c.cue("analogue", x1, src_in=30.0, dur=x2 - x1 + 3.0, fade_in=3.0, fade_out=3.0, gain_db=-2.0, duck_db=6.0)
+    # free range: home, the brightest track, against the words; out under the part-three hit
+    x3 = m["card_meat"] - 1.0
+    c.cue("home", x2, src_in=4.0, dur=x3 - x2 + 2.2, fade_in=3.0, fade_out=2.2, gain_db=-2.0, duck_db=6.0)
+    # the sheds: fever dream from its sparse start; it steps back for the gas box, then carries on
+    x4 = m["farmer"] - 1.5
+    c.cue("fever", m["card_meat"] - 0.5, src_in=0.0, dur=x4 - m["card_meat"] + 0.5 + 3.0, fade_in=1.5, fade_out=3.0,
+          gain_db=0.0, duck_db=6.0)
+    # the farmer: analogue winter again, low, under his voice
+    x5 = m["s3"] - 3.0
+    c.cue("analogue", x4, src_in=60.0, dur=x5 - x4 + 3.0, fade_in=3.0, fade_out=3.0, gain_db=-3.0, duck_db=6.0)
+    # "They fall...": horizons, the saddest track, rising out of its long fade-in, through to the night
+    x6 = m["night"] - 1.2
+    c.cue("horizons", x5, src_in=15.0, dur=x6 - x5 + 3.0, fade_in=3.0, fade_out=3.0, gain_db=-1.0, duck_db=6.0)
+    # the night: fever dream's climb (the bass, then the high layer), cut under the hit
+    c.cue("fever", x6, src_in=56.0, dur=m["music_cut"] - x6 + 0.12, fade_in=3.0, fade_out=0.12, gain_db=0.0,
+          duck_db=6.0)
+    # after the hit, a breath of only the heart and the ring; then the hymn, softly, to the end card
+    t_b = m["music_cut"] + 1.4
+    c.cue("bleak", t_b, src_in=62.0, dur=m["end_card"] - t_b + 1.5, fade_in=4.0, fade_out=2.5, gain_db=-2.0,
+          duck_db=6.0)
+    # the end card: horizons at full width
+    c.cue("horizons", m["end_card"] - 1.0, src_in=118.0, dur=m["end"] - m["end_card"] + 1.0, fade_in=2.5,
+          fade_out=3.0, gain_db=-3.0)
     # hearing fades with sight
     c.smother.append({"start": m["close"] + 2.0, "ramp": 3.0, "end": m["end_card"] - 0.5, "ramp_out": 1.5, "cutoff": 420})
 

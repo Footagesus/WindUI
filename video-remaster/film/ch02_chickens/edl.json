@@ -421,13 +421,13 @@
    "type": "shot",
    "src": "m",
    "in": 1572.98,
-   "out": 1575.58
+   "out": 1576.18
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1579.92,
-   "out": 1584.28,
+   "in": 1581.04,
+   "out": 1583.12,
    "frame": [
     0.11,
     0.0,
@@ -438,26 +438,49 @@
   {
    "type": "shot",
    "src": "m",
-   "in": 1588.02,
-   "out": 1588.98,
-   "exposure": 0.1
-  },
-  {
-   "type": "shot",
-   "src": "m",
-   "in": 1656.16,
-   "out": 1658.84,
+   "in": 1596.3,
+   "out": 1597.3,
    "exposure": 0.2
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1601.88,
-   "out": 1603.24,
+   "in": 1597.44,
+   "out": 1598.16,
    "move": {
     "s0": 1.0,
-    "s1": 1.0109
+    "s1": 1.0058
    },
+   "exposure": 0.2
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 1588.02,
+   "out": 1588.98,
+   "move": {
+    "s0": 1.0,
+    "s1": 1.1,
+    "easing": "out"
+   },
+   "exposure": 0.1
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 1585.38,
+   "out": 1586.54,
+   "move": {
+    "s0": 1.0,
+    "s1": 1.0093
+   },
+   "exposure": 0.2
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 1656.24,
+   "out": 1658.8,
    "exposure": 0.2
   },
   {
@@ -500,14 +523,36 @@
    "type": "shot",
    "src": "m",
    "in": 1621.6,
-   "out": 1626.44,
+   "out": 1623.84,
    "exposure": 0.15
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1598.84,
-   "out": 1600.32,
+   "in": 1627.82,
+   "out": 1629.18,
+   "move": {
+    "s0": 1.0,
+    "s1": 1.0109
+   },
+   "exposure": 0.2
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 1603.86,
+   "out": 1605.22,
+   "exposure": 0.2
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 1593.26,
+   "out": 1594.62,
+   "move": {
+    "s0": 1.0109,
+    "s1": 1.0
+   },
    "exposure": 0.2
   },
   {
@@ -547,6 +592,14 @@
    "src": "m",
    "in": 1649.84,
    "out": 1650.64,
+   "fx": {
+    "mono": {
+     "from": 0.0,
+     "to": 0.8,
+     "start": 0.1,
+     "end": 0.8
+    }
+   },
    "exposure": 0.2
   },
   {
@@ -559,12 +612,7 @@
     "s1": 1.0
    },
    "fx": {
-    "mono": {
-     "from": 0.0,
-     "to": 0.7,
-     "start": 0.2,
-     "end": 0.9
-    }
+    "mono": 1.0
    },
    "exposure": 0.2
   },
@@ -574,7 +622,7 @@
    "in": 1648.3,
    "out": 1649.3,
    "fx": {
-    "mono": 0.7
+    "mono": 1.0
    },
    "exposure": 0.2
   },
@@ -584,7 +632,7 @@
    "in": 1651.86,
    "out": 1652.86,
    "fx": {
-    "mono": 0.7
+    "mono": 1.0
    },
    "exposure": 0.2
   },
@@ -592,13 +640,13 @@
    "type": "shot",
    "src": "m",
    "in": 1653.2,
-   "out": 1654.72,
+   "out": 1654.68,
    "move": {
-    "s0": 1.0122,
+    "s0": 1.0118,
     "s1": 1.0
    },
    "fx": {
-    "mono": 0.7
+    "mono": 1.0
    },
    "exposure": 0.2
   },
@@ -612,17 +660,17 @@
     "s1": 1.0
    },
    "fx": {
-    "mono": 0.7
+    "mono": 1.0
    },
    "exposure": 0.2
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1650.84,
-   "out": 1651.72,
+   "in": 1650.78,
+   "out": 1651.7,
    "fx": {
-    "mono": 0.7
+    "mono": 1.0
    },
    "exposure": 0.2
   },
@@ -794,16 +842,16 @@
    "in": 1700.04,
    "out": 1701.48,
    "fx": {
-    "mono": 0.9
+    "mono": 1.0
    }
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1698.52,
-   "out": 1699.84,
+   "in": 1698.5,
+   "out": 1699.82,
    "fx": {
-    "mono": 0.9
+    "mono": 1.0
    }
   },
   {
@@ -830,25 +878,25 @@
    "type": "shot",
    "src": "m",
    "in": 1705.48,
-   "out": 1706.76
+   "out": 1705.88
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1707.28,
-   "out": 1708.56
+   "out": 1707.68
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 1547.84,
-   "out": 1549.08
+   "in": 1547.78,
+   "out": 1550.38
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1709.08,
-   "out": 1712.2,
+   "out": 1711.64,
    "frame": [
     0.0,
     0.15,
@@ -859,16 +907,16 @@
    "type": "shot",
    "src": "m",
    "in": 1724.28,
-   "out": 1726.28
+   "out": 1725.76
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1738.8,
-   "out": 1741.68,
+   "out": 1740.4,
    "move": {
     "s0": 1.0,
-    "s1": 1.023
+    "s1": 1.0128
    }
   },
   {
@@ -885,28 +933,28 @@
    "type": "shot",
    "src": "m",
    "in": 1734.66,
-   "out": 1737.7
+   "out": 1737.34
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1749.0,
-   "out": 1751.28
+   "out": 1751.44
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1751.96,
-   "out": 1754.24
+   "out": 1754.4
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1818.24,
-   "out": 1822.84,
+   "out": 1822.28,
    "move": {
     "s0": 1.0,
-    "s1": 1.0368
+    "s1": 1.0323
    },
    "fx": {
     "mono": 1.0
@@ -916,52 +964,39 @@
    "type": "shot",
    "src": "m",
    "in": 1741.9,
-   "out": 1746.14
+   "out": 1745.66
   },
   {
    "type": "black",
    "dur": 0.6
   },
   {
-   "type": "card",
-   "card": "chapter",
-   "dur": 4.0,
-   "numeral": "meat chickens",
-   "title": "the sheds",
-   "fade_in": 0.9,
-   "fade_out": 1.0
-  },
-  {
-   "type": "black",
-   "dur": 0.4
-  },
-  {
    "type": "shot",
    "src": "m",
    "in": 1871.32,
-   "out": 1877.08
-  },
-  {
-   "type": "shot",
-   "src": "m",
-   "in": 2222.92,
-   "out": 2224.88
+   "out": 1878.08
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2220.08,
-   "out": 2222.0,
+   "out": 2222.28,
    "move": {
     "s0": 1.0,
-    "s1": 1.0154
+    "s1": 1.0176
    }
   },
   {
    "type": "shot",
    "src": "m",
+   "in": 2222.92,
+   "out": 2224.28
+  },
+  {
+   "type": "shot",
+   "src": "m",
    "in": 1883.72,
-   "out": 1885.2,
+   "out": 1885.24,
    "frame": [
     0.1,
     0.0,
@@ -972,17 +1007,22 @@
    "type": "shot",
    "src": "m",
    "in": 1886.16,
-   "out": 1887.6,
+   "out": 1887.64,
+   "frame": [
+    0.1,
+    0.0,
+    0.8
+   ],
    "move": {
     "s0": 1.0,
-    "s1": 1.0115
+    "s1": 1.0118
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1896.48,
-   "out": 1898.68,
+   "out": 1898.24,
    "frame": [
     0.1,
     0.15,
@@ -994,7 +1034,7 @@
    "type": "shot",
    "src": "m",
    "in": 1900.2,
-   "out": 1902.16,
+   "out": 1901.8,
    "frame": [
     0.15,
     0.15,
@@ -1002,14 +1042,14 @@
    ],
    "move": {
     "s0": 1.0,
-    "s1": 1.0157
+    "s1": 1.0128
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 1903.16,
-   "out": 1905.12
+   "out": 1904.72
   },
   {
    "type": "shot",
@@ -1018,8 +1058,8 @@
    "out": 1923.6,
    "restore": "night",
    "move": {
-    "s0": 1.06,
-    "s1": 1.0
+    "s0": 1.0,
+    "s1": 1.06
    },
    "fx": {
     "breath": 0.004
@@ -1033,10 +1073,10 @@
    "type": "shot",
    "src": "m",
    "in": 1964.7,
-   "out": 1968.86,
+   "out": 1968.46,
    "move": {
     "s0": 1.0,
-    "s1": 1.0333
+    "s1": 1.0301
    }
   },
   {
@@ -1049,13 +1089,13 @@
    "type": "shot",
    "src": "m",
    "in": 2001.36,
-   "out": 2003.84
+   "out": 2003.4
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2034.2,
-   "out": 2036.64,
+   "out": 2036.2,
    "frame": [
     0.1,
     0.0,
@@ -1082,30 +1122,47 @@
    "type": "shot",
    "src": "m",
    "in": 2009.92,
-   "out": 2011.56
+   "out": 2011.56,
+   "fx": {
+    "mono": {
+     "from": 0.0,
+     "to": 0.8,
+     "start": 0.4,
+     "end": 1.4
+    }
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2045.8,
-   "out": 2047.4,
-   "restore": "web"
+   "out": 2047.2,
+   "restore": "web",
+   "fx": {
+    "mono": 1.0
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2048.96,
-   "out": 2050.4,
-   "restore": "web"
+   "out": 2050.36,
+   "restore": "web",
+   "fx": {
+    "mono": 1.0
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2053.2,
-   "out": 2054.76,
+   "out": 2054.56,
    "move": {
-    "s0": 1.0125,
+    "s0": 1.0109,
     "s1": 1.0
+   },
+   "fx": {
+    "mono": 1.0
    }
   },
   {
@@ -1154,7 +1211,7 @@
    ],
    "restore": "web",
    "fx": {
-    "mono": 0.25
+    "mono": 1.0
    }
   },
   {
@@ -1169,7 +1226,7 @@
    ],
    "restore": "web",
    "fx": {
-    "mono": 0.25
+    "mono": 1.0
    }
   },
   {
@@ -1184,7 +1241,7 @@
    ],
    "restore": "web",
    "fx": {
-    "mono": 0.25
+    "mono": 1.0
    }
   },
   {
@@ -1198,39 +1255,39 @@
     0.8
    ],
    "move": {
-    "s0": 1.032,
-    "s1": 1.0
+    "s0": 1.0,
+    "s1": 1.05
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2131.38,
-   "out": 2132.22
+   "out": 2132.42
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2136.44,
-   "out": 2139.44
+   "out": 2139.04
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2006.04,
-   "out": 2007.6
+   "out": 2007.32
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2017.6,
-   "out": 2019.16
+   "out": 2018.88
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2158.88,
-   "out": 2161.92
+   "out": 2161.6
   },
   {
    "type": "shot",
@@ -1238,39 +1295,48 @@
    "in": 2168.92,
    "out": 2170.2,
    "fx": {
-    "mono": 0.6
+    "mono": 1.0
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2141.4,
-   "out": 2142.84
+   "out": 2142.68,
+   "fx": {
+    "mono": 1.0
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2134.12,
-   "out": 2135.56
+   "out": 2135.4,
+   "fx": {
+    "mono": 0.6
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2021.44,
-   "out": 2022.84
+   "out": 2022.72,
+   "fx": {
+    "mono": 0.6
+   }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2143.12,
-   "out": 2148.16,
+   "out": 2147.48,
    "frame": [
     0.1,
     0.15,
     0.8
    ],
    "move": {
-    "s0": 1.0403,
+    "s0": 1.0349,
     "s1": 1.0
    }
   },
@@ -1278,16 +1344,16 @@
    "type": "shot",
    "src": "m",
    "in": 2210.26,
-   "out": 2213.98
+   "out": 2213.42
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2155.44,
-   "out": 2156.68,
+   "out": 2156.36,
    "move": {
     "s0": 1.0,
-    "s1": 1.0099
+    "s1": 1.0074
    },
    "fx": {
     "mono": 0.7
@@ -1296,11 +1362,11 @@
   {
    "type": "shot",
    "src": "m",
-   "in": 2165.44,
-   "out": 2166.64,
+   "in": 2165.38,
+   "out": 2166.3,
    "move": {
     "s0": 1.0,
-    "s1": 1.0096
+    "s1": 1.0074
    },
    "fx": {
     "mono": 0.7
@@ -1309,8 +1375,8 @@
   {
    "type": "shot",
    "src": "m",
-   "in": 2167.52,
-   "out": 2168.72,
+   "in": 2167.46,
+   "out": 2168.38,
    "fx": {
     "mono": 0.7
    }
@@ -1319,9 +1385,9 @@
    "type": "shot",
    "src": "m",
    "in": 2226.28,
-   "out": 2228.32,
+   "out": 2227.88,
    "move": {
-    "s0": 1.0163,
+    "s0": 1.0128,
     "s1": 1.0
    },
    "fx": {
@@ -1337,22 +1403,22 @@
    "type": "shot",
    "src": "m",
    "in": 2231.4,
-   "out": 2233.44
+   "out": 2232.96
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2215.22,
-   "out": 2219.54
+   "out": 2219.3
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2239.66,
-   "out": 2243.02,
+   "out": 2242.3,
    "move": {
     "s0": 1.0,
-    "s1": 1.0269
+    "s1": 1.0211
    },
    "fx": {
     "mono": 0.4
@@ -1362,16 +1428,21 @@
    "type": "shot",
    "src": "m",
    "in": 2262.06,
-   "out": 2265.42,
+   "out": 2265.06,
    "fx": {
-    "mono": 0.6
+    "mono": {
+     "from": 0.6,
+     "to": 1.0,
+     "start": 1.0,
+     "end": 1.8
+    }
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2295.2,
-   "out": 2303.52,
+   "out": 2302.52,
    "frame": [
     0.1,
     0.15,
@@ -1379,21 +1450,21 @@
    ],
    "move": {
     "s0": 1.0,
-    "s1": 1.035
+    "s1": 1.06
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2321.92,
-   "out": 2324.2,
+   "out": 2322.68,
    "frame": [
     0.1,
     0.15,
     0.8
    ],
    "move": {
-    "s0": 1.0182,
+    "s0": 1.0061,
     "s1": 1.0
    }
   },
@@ -1401,17 +1472,7 @@
    "type": "shot",
    "src": "m",
    "in": 2326.56,
-   "out": 2328.8,
-   "move": {
-    "s0": 1.0,
-    "s1": 1.0179
-   }
-  },
-  {
-   "type": "shot",
-   "src": "m",
-   "in": 2315.52,
-   "out": 2318.56,
+   "out": 2327.56,
    "frame": [
     0.1,
     0.15,
@@ -1419,22 +1480,52 @@
    ],
    "move": {
     "s0": 1.0,
-    "s1": 1.0243
+    "s1": 1.0262
+   },
+   "fx": {
+    "mono": {
+     "from": 0.0,
+     "to": 1.0,
+     "start": 1.0,
+     "end": 1.5
+    }
+   },
+   "freeze_tail": 2.28
+  },
+  {
+   "type": "shot",
+   "src": "m",
+   "in": 2315.52,
+   "out": 2318.12,
+   "frame": [
+    0.1,
+    0.15,
+    0.8
+   ],
+   "move": {
+    "s0": 1.0,
+    "s1": 1.0208
+   },
+   "fx": {
+    "mono": 0.3
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2329.1,
-   "out": 2331.26,
+   "out": 2331.14,
    "frame": [
     0.1,
     0.15,
     0.8
    ],
    "move": {
-    "s0": 1.0173,
+    "s0": 1.0163,
     "s1": 1.0
+   },
+   "fx": {
+    "mono": 0.5
    }
   },
   {
@@ -1450,13 +1541,16 @@
    "move": {
     "s0": 1.0,
     "s1": 1.0099
+   },
+   "fx": {
+    "mono": 0.5
    }
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 2280.16,
-   "out": 2284.4,
+   "in": 2280.26,
+   "out": 2283.9,
    "frame": [
     0.1,
     0.15,
@@ -1464,14 +1558,14 @@
    ],
    "move": {
     "s0": 1.0,
-    "s1": 1.0339
+    "s1": 1.0291
    }
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2340.62,
-   "out": 2344.3,
+   "out": 2343.98,
    "frame": [
     0.1,
     0.15,
@@ -1479,64 +1573,60 @@
    ],
    "move": {
     "s0": 1.0,
-    "s1": 1.0294
+    "s1": 1.0269
    }
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 2191.44,
-   "out": 2196.4,
+   "in": 2191.34,
+   "out": 2196.46,
    "frame": [
     0.1,
     0.0,
     0.8
-   ],
-   "trans_in": {
-    "type": "shadow",
-    "dur": 0.8
-   }
+   ]
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2346.2,
-   "out": 2347.68,
+   "out": 2347.64,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2367.8,
-   "out": 2371.04,
+   "out": 2370.68,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2363.26,
-   "out": 2364.9,
+   "out": 2364.94,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2356.72,
-   "out": 2358.88,
+   "out": 2357.88,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 2377.2,
-   "out": 2377.92,
+   "in": 2359.34,
+   "out": 2360.5,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2353.88,
-   "out": 2355.76,
+   "out": 2355.52,
    "restore": "night"
   },
   {
@@ -1550,31 +1640,40 @@
    "type": "shot",
    "src": "m",
    "in": 2365.44,
-   "out": 2367.28,
+   "out": 2367.08,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2371.56,
-   "out": 2376.12,
+   "out": 2374.56,
    "restore": "night"
   },
   {
    "type": "shot",
    "src": "m",
-   "in": 2378.2,
-   "out": 2380.6
+   "in": 2379.25,
+   "out": 2381.45
   },
   {
    "type": "shot",
    "src": "m",
    "in": 2383.08,
-   "out": 2384.28,
+   "out": 2384.08,
    "move": {
-    "s0": 1.0096,
+    "s0": 1.0192,
     "s1": 1.0
-   }
+   },
+   "fx": {
+    "mono": {
+     "from": 0.0,
+     "to": 1.0,
+     "start": 1.0,
+     "end": 1.4
+    }
+   },
+   "freeze_tail": 1.4
   },
   {
    "type": "shot",
@@ -1590,7 +1689,7 @@
      "from": 0.0,
      "to": 1.0,
      "start": 0.0,
-     "end": 1.8
+     "end": 1.4
     }
    }
   },
@@ -1598,7 +1697,7 @@
    "type": "shot",
    "src": "m",
    "in": 2402.2,
-   "out": 2405.6,
+   "out": 2405.2,
    "fx": {
     "mono": 1.0
    }
@@ -1607,7 +1706,7 @@
    "type": "shot",
    "src": "m",
    "in": 2415.5,
-   "out": 2418.3,
+   "out": 2417.9,
    "fx": {
     "mono": 1.0
    }
@@ -1616,7 +1715,7 @@
    "type": "shot",
    "src": "m",
    "in": 2421.64,
-   "out": 2425.64,
+   "out": 2424.84,
    "fx": {
     "mono": 1.0
    }
@@ -1675,86 +1774,86 @@
  ],
  "captions": [
   {
-   "t0": 144.15,
-   "t1": 146.22,
+   "t0": 143.87,
+   "t1": 145.94,
    "text": "how often do their bones break?",
    "kind": "voice"
   },
   {
-   "t0": 146.57,
-   "t1": 148.42,
+   "t0": 146.29,
+   "t1": 148.14,
    "text": "every time I've got one they're broken.",
    "kind": "voice"
   },
   {
-   "t0": 148.8,
-   "t1": 150.0,
+   "t0": 148.52,
+   "t1": 149.72,
    "text": "every single time.",
    "kind": "voice"
   },
   {
-   "t0": 151.64,
-   "t1": 153.79,
+   "t0": 151.36,
+   "t1": 153.51,
    "text": "stop your whinging or I'll break your other leg.",
    "kind": "voice"
   },
   {
-   "t0": 246.3,
-   "t1": 248.36,
+   "t0": 235.62,
+   "t1": 237.68,
    "text": "I killed 465 in there.",
    "kind": "voice"
   },
   {
-   "t0": 248.38,
-   "t1": 250.8,
+   "t0": 237.7,
+   "t1": 240.12,
    "text": "was near on 1000 birds I killed in 3 sheds.",
    "kind": "voice"
   },
   {
-   "t0": 250.74,
-   "t1": 252.66,
+   "t0": 240.06,
+   "t1": 241.98,
    "text": "it's not just the sick ones I kill.",
    "kind": "voice"
   },
   {
-   "t0": 252.68,
-   "t1": 255.07,
+   "t0": 242.0,
+   "t1": 244.39,
    "text": "I kill stuff that still runs,",
    "kind": "voice"
   },
   {
-   "t0": 255.09,
-   "t1": 256.56,
+   "t0": 244.41,
+   "t1": 245.88,
    "text": "but I know it's no good.",
    "kind": "voice"
   },
   {
-   "t0": 256.63,
-   "t1": 259.82,
+   "t0": 245.95,
+   "t1": 249.14,
    "text": "but all I do is, I just grab them by the back of the neck...",
    "kind": "voice"
   },
   {
-   "t0": 261.74,
-   "t1": 263.91,
+   "t0": 251.06,
+   "t1": 253.23,
    "text": "you know you've done it right cos there's no cheeping.",
    "kind": "voice"
   },
   {
-   "t0": 264.08,
-   "t1": 265.08,
+   "t0": 253.4,
+   "t1": 254.4,
    "text": "neck's broken.",
    "kind": "voice"
   },
   {
-   "t0": 265.09,
-   "t1": 266.09,
+   "t0": 254.41,
+   "t1": 255.41,
    "text": "can't chirp.",
    "kind": "voice"
   },
   {
-   "t0": 268.89,
-   "t1": 271.26,
+   "t0": 258.21,
+   "t1": 260.58,
    "text": "you know you've done it right when he can't chirp.",
    "kind": "voice"
   }
@@ -2116,6 +2215,682 @@
    "hold": 0.0,
    "decay": 0.22,
    "peak": 0.3
+  },
+  {
+   "type": "flash",
+   "t": 88.53,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.424,
+   "peak": 0.87
+  },
+  {
+   "type": "chapter",
+   "t0": 88.53,
+   "t1": 91.58,
+   "kicker": "part two  \u00b7  egg-laying hens",
+   "title": "the cages"
+  },
+  {
+   "type": "dim",
+   "t0": 88.48,
+   "t1": 91.78,
+   "ramp": 0.6,
+   "amount": 0.42,
+   "blur": 0.01
+  },
+  {
+   "type": "text",
+   "t0": 92.13,
+   "t1": 95.36,
+   "text": "2 IN 3",
+   "sub": "will live in a cage",
+   "anim": "pop",
+   "size": 0.15
+  },
+  {
+   "type": "dim",
+   "t0": 91.92,
+   "t1": 95.43,
+   "ramp": 0.3,
+   "amount": 0.3,
+   "blur": 0.002
+  },
+  {
+   "type": "crash",
+   "t": 95.48,
+   "dur": 0.22,
+   "amt": 0.16,
+   "blur": 0.1
+  },
+  {
+   "type": "flash",
+   "t": 95.48,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.55
+  },
+  {
+   "type": "counter",
+   "t0": 96.851,
+   "t1": 100.144,
+   "value": 100000,
+   "count": 1.5,
+   "sub": "birds to a shed",
+   "pos": [
+    0.5,
+    0.45
+   ],
+   "size": 0.12
+  },
+  {
+   "type": "dim",
+   "t0": 96.601,
+   "t1": 100.144,
+   "ramp": 0.35,
+   "amount": 0.32,
+   "blur": 0.003
+  },
+  {
+   "type": "rect",
+   "t0": 101.699,
+   "t1": 104.027,
+   "cx": 0.5,
+   "cy": 0.53,
+   "w": 0.3,
+   "h": 0.42,
+   "label": "a sheet of paper"
+  },
+  {
+   "type": "punch",
+   "t": 103.76,
+   "amt": 0.07,
+   "attack": 2.0,
+   "until": 106.8
+  },
+  {
+   "type": "counter",
+   "t0": 109.24,
+   "t1": 115.288,
+   "value": 300,
+   "count": 1.1,
+   "sub": "eggs a year  \u00b7  caged",
+   "pos": [
+    0.32,
+    0.45
+   ],
+   "size": 0.12
+  },
+  {
+   "type": "counter",
+   "t0": 113.54,
+   "t1": 115.288,
+   "value": 12,
+   "count": 0.6,
+   "sub": "eggs a year  \u00b7  wild",
+   "pos": [
+    0.68,
+    0.45
+   ],
+   "size": 0.12,
+   "color": "ash"
+  },
+  {
+   "type": "dim",
+   "t0": 109.04,
+   "t1": 115.288,
+   "ramp": 0.35,
+   "amount": 0.32,
+   "blur": 0.003
+  },
+  {
+   "type": "flash",
+   "t": 120.72,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.442,
+   "peak": 0.91
+  },
+  {
+   "type": "censor",
+   "t0": 120.72,
+   "t1": 127.57,
+   "sigma": 0.009,
+   "ramp": 0.2,
+   "dark": 0.15,
+   "desat": 1.0
+  },
+  {
+   "type": "letterbox",
+   "t0": 120.62,
+   "t1": 136.16,
+   "ramp": 0.5
+  },
+  {
+   "type": "text",
+   "t0": 136.777,
+   "t1": 139.462,
+   "text": "18 MONTHS",
+   "anim": "pop",
+   "size": 0.13
+  },
+  {
+   "type": "flash",
+   "t": 136.777,
+   "attack": 0.03,
+   "hold": 0.0,
+   "decay": 0.25,
+   "peak": 0.35
+  },
+  {
+   "type": "rgb",
+   "t": 139.6,
+   "dur": 0.22,
+   "px": 8
+  },
+  {
+   "type": "lower",
+   "t0": 139.85,
+   "t1": 143.25,
+   "title": "hidden camera",
+   "sub": "catching spent hens"
+  },
+  {
+   "type": "flash",
+   "t": 153.16,
+   "attack": 0.02,
+   "hold": 0.03,
+   "decay": 0.45,
+   "peak": 0.8
+  },
+  {
+   "type": "punch",
+   "t": 153.16,
+   "amt": 0.06,
+   "attack": 0.3,
+   "until": 156.36
+  },
+  {
+   "type": "censor",
+   "t0": 156.36,
+   "t1": 159.17,
+   "sigma": 0.008,
+   "ramp": 0.15,
+   "dark": 0.12,
+   "desat": 1.0
+  },
+  {
+   "type": "letterbox",
+   "t0": 156.26,
+   "t1": 159.32,
+   "ramp": 0.4
+  },
+  {
+   "type": "whip",
+   "t": 159.12,
+   "dur": 0.22,
+   "dir": 1,
+   "blur": 0.12
+  },
+  {
+   "type": "crash",
+   "t": 161.8,
+   "dur": 0.22,
+   "amt": 0.16,
+   "blur": 0.1
+  },
+  {
+   "type": "flash",
+   "t": 161.8,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.45
+  },
+  {
+   "type": "lower",
+   "t0": 164.7,
+   "t1": 167.56,
+   "title": "free range",
+   "sub": "egg-laying hens"
+  },
+  {
+   "type": "counter",
+   "t0": 169.734,
+   "t1": 171.524,
+   "value": 100,
+   "count": 0.8,
+   "sub": "faces a hen can know",
+   "pos": [
+    0.5,
+    0.45
+   ],
+   "size": 0.12
+  },
+  {
+   "type": "dim",
+   "t0": 169.534,
+   "t1": 171.524,
+   "ramp": 0.3,
+   "amount": 0.3,
+   "blur": 0.003
+  },
+  {
+   "type": "crash",
+   "t": 171.6,
+   "dur": 0.22,
+   "amt": 0.16,
+   "blur": 0.1
+  },
+  {
+   "type": "flash",
+   "t": 171.6,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.5
+  },
+  {
+   "type": "text",
+   "t0": 172.93,
+   "t1": 174.157,
+   "text": "THOUSANDS",
+   "anim": "pop",
+   "size": 0.14
+  },
+  {
+   "type": "punch",
+   "t": 174.28,
+   "amt": 0.05,
+   "attack": 2.2,
+   "until": 179.16
+  },
+  {
+   "type": "letterbox",
+   "t0": 179.06,
+   "t1": 183.4,
+   "ramp": 0.4
+  },
+  {
+   "type": "bar",
+   "t0": 180.61,
+   "t1": 186.18,
+   "left": "hatched",
+   "right": "10 years",
+   "from": 0.0,
+   "to": 18.0,
+   "unit": "months",
+   "dur": 1.2,
+   "decimals": 0,
+   "fill": 0.15
+  },
+  {
+   "type": "flash",
+   "t": 187.61,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.424,
+   "peak": 0.87
+  },
+  {
+   "type": "chapter",
+   "t0": 187.61,
+   "t1": 190.86,
+   "kicker": "part three  \u00b7  meat chickens",
+   "title": "the sheds"
+  },
+  {
+   "type": "dim",
+   "t0": 187.56,
+   "t1": 191.06,
+   "ramp": 0.6,
+   "amount": 0.42,
+   "blur": 0.01
+  },
+  {
+   "type": "crash",
+   "t": 196.52,
+   "dur": 0.22,
+   "amt": 0.16,
+   "blur": 0.1
+  },
+  {
+   "type": "flash",
+   "t": 196.52,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.4
+  },
+  {
+   "type": "rgb",
+   "t": 200.88,
+   "dur": 0.18,
+   "px": 6
+  },
+  {
+   "type": "lower",
+   "t0": 206.2,
+   "t1": 210.0,
+   "title": "inside the gas box",
+   "sub": "infrared camera"
+  },
+  {
+   "type": "whip",
+   "t": 219.16,
+   "dur": 0.22,
+   "dir": -1,
+   "blur": 0.12
+  },
+  {
+   "type": "lower",
+   "t0": 219.51,
+   "t1": 222.66,
+   "title": "a broiler farm",
+   "sub": "meat chickens"
+  },
+  {
+   "type": "text",
+   "t0": 223.58,
+   "t1": 226.756,
+   "text": "40,000 \u2013 60,000",
+   "sub": "to a shed",
+   "anim": "pop",
+   "size": 0.11
+  },
+  {
+   "type": "flash",
+   "t": 231.48,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.442,
+   "peak": 0.91
+  },
+  {
+   "type": "censor",
+   "t0": 232.88,
+   "t1": 235.69,
+   "sigma": 0.009,
+   "ramp": 0.15,
+   "dark": 0.15,
+   "desat": 1.0
+  },
+  {
+   "type": "letterbox",
+   "t0": 231.38,
+   "t1": 236.04,
+   "ramp": 0.5
+  },
+  {
+   "type": "censor",
+   "t0": 245.88,
+   "t1": 260.45,
+   "sigma": 0.009,
+   "ramp": 0.25,
+   "dark": 0.12,
+   "desat": 1.0
+  },
+  {
+   "type": "letterbox",
+   "t0": 245.58,
+   "t1": 260.8,
+   "ramp": 0.5
+  },
+  {
+   "type": "text",
+   "t0": 260.8,
+   "t1": 264.15,
+   "text": "ONE WEEK OLD",
+   "anim": "rise",
+   "size": 0.06,
+   "pos": [
+    0.5,
+    0.8
+   ]
+  },
+  {
+   "type": "flash",
+   "t": 268.04,
+   "attack": 0.03,
+   "hold": 0.0,
+   "decay": 0.35,
+   "peak": 0.35
+  },
+  {
+   "type": "punch",
+   "t": 268.04,
+   "amt": 0.05,
+   "attack": 1.5,
+   "until": 270.6
+  },
+  {
+   "type": "censor",
+   "t0": 273.32,
+   "t1": 275.92,
+   "sigma": 0.009,
+   "ramp": 0.12,
+   "dark": 0.12,
+   "desat": 1.0
+  },
+  {
+   "type": "censor",
+   "t0": 286.88,
+   "t1": 288.76,
+   "sigma": 0.008,
+   "ramp": 0.12,
+   "dark": 0.1,
+   "desat": 0.8
+  },
+  {
+   "type": "pulse",
+   "t0": 288.72,
+   "t1": 291.88,
+   "bpm": 36.0,
+   "depth": 0.1,
+   "ramp": 0.4
+  },
+  {
+   "type": "bar",
+   "t0": 291.98,
+   "t1": 296.26,
+   "left": "day 1",
+   "right": "day 35",
+   "from": 0.04,
+   "to": 3.0,
+   "unit": "kg",
+   "dur": 1.8,
+   "decimals": 2
+  },
+  {
+   "type": "flash",
+   "t": 300.031,
+   "attack": 0.03,
+   "hold": 0.03,
+   "decay": 0.5,
+   "peak": 0.4
+  },
+  {
+   "type": "flash",
+   "t": 310.68,
+   "attack": 0.02,
+   "hold": 0.02,
+   "decay": 0.4,
+   "peak": 0.55
+  },
+  {
+   "type": "punch",
+   "t": 310.68,
+   "amt": 0.05,
+   "attack": 0.3,
+   "until": 312.96
+  },
+  {
+   "type": "text",
+   "t0": 321.536,
+   "t1": 322.591,
+   "text": "A PERCH",
+   "anim": "pop",
+   "size": 0.09,
+   "pos": [
+    0.5,
+    0.74
+   ]
+  },
+  {
+   "type": "flash",
+   "t": 325.89,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.424,
+   "peak": 0.87
+  },
+  {
+   "type": "chapter",
+   "t0": 325.89,
+   "t1": 328.74,
+   "kicker": "part four  \u00b7  meat chickens",
+   "title": "the night"
+  },
+  {
+   "type": "dim",
+   "t0": 325.84,
+   "t1": 328.94,
+   "ramp": 0.6,
+   "amount": 0.42,
+   "blur": 0.01
+  },
+  {
+   "type": "text",
+   "t0": 328.067,
+   "t1": 330.966,
+   "text": "DAY 35",
+   "anim": "pop",
+   "size": 0.15
+  },
+  {
+   "type": "flash",
+   "t": 328.067,
+   "attack": 0.03,
+   "hold": 0.0,
+   "decay": 0.25,
+   "peak": 0.35
+  },
+  {
+   "type": "whip",
+   "t": 335.28,
+   "dur": 0.22,
+   "dir": 1,
+   "blur": 0.12
+  },
+  {
+   "type": "crash",
+   "t": 336.96,
+   "dur": 0.22,
+   "amt": 0.16,
+   "blur": 0.1
+  },
+  {
+   "type": "flash",
+   "t": 336.96,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.4
+  },
+  {
+   "type": "shake",
+   "t": 336.96,
+   "dur": 0.6,
+   "amp": 8.0,
+   "rot": 0.3,
+   "seed": 5
+  },
+  {
+   "type": "whip",
+   "t": 340.92,
+   "dur": 0.22,
+   "dir": -1,
+   "blur": 0.12
+  },
+  {
+   "type": "whip",
+   "t": 342.12,
+   "dur": 0.22,
+   "dir": -1,
+   "blur": 0.12
+  },
+  {
+   "type": "whip",
+   "t": 346.76,
+   "dur": 0.22,
+   "dir": 1,
+   "blur": 0.12
+  },
+  {
+   "type": "flash",
+   "t": 346.76,
+   "attack": 0.05,
+   "hold": 0.0,
+   "decay": 0.22,
+   "peak": 0.3
+  },
+  {
+   "type": "flash",
+   "t": 349.96,
+   "attack": 0.02,
+   "hold": 0.02,
+   "decay": 0.3,
+   "peak": 0.6
+  },
+  {
+   "type": "circle",
+   "t0": 350.11,
+   "t1": 351.41,
+   "cx": 0.53,
+   "cy": 0.5,
+   "r": 0.17
+  },
+  {
+   "type": "censor",
+   "t0": 353.36,
+   "t1": 356.4,
+   "sigma": 0.006,
+   "ramp": 0.2,
+   "dark": 0.1,
+   "desat": 1.0
+  },
+  {
+   "type": "flash",
+   "t": 356.36,
+   "attack": 0.03,
+   "hold": 0.04,
+   "decay": 0.532,
+   "peak": 1.0
+  },
+  {
+   "type": "censor",
+   "t0": 356.32,
+   "t1": 362.0,
+   "sigma": 0.03,
+   "ramp": 0.1,
+   "dark": 0.32,
+   "desat": 1.0
+  },
+  {
+   "type": "censor",
+   "t0": 361.92,
+   "t1": 366.36,
+   "sigma": 0.014,
+   "ramp": 0.2,
+   "dark": 0.2,
+   "desat": 1.0
+  },
+  {
+   "type": "letterbox",
+   "t0": 352.96,
+   "t1": 367.96,
+   "ramp": 0.6
   }
  ],
  "meta": {
@@ -2130,32 +2905,32 @@
    "h3": 58.44,
    "driven": 86.16,
    "cages": 88.48,
-   "c2": 121.0,
-   "c3": 136.24,
-   "quotes1": 143.68,
-   "c4": 156.64,
-   "free": 165.08,
-   "card_meat": 191.68,
-   "s1": 196.08,
-   "ir": 214.76,
-   "ir_end": 224.36,
-   "s2": 232.12,
-   "farmer": 246.32,
-   "farmer_end": 271.08,
-   "s3": 275.08,
-   "s4": 290.64,
-   "s5": 318.16,
-   "s6": 331.0,
-   "night": 345.36,
-   "worst_pre": 368.24,
-   "music_cut": 377.24,
-   "worst": 380.04,
-   "worst_end": 384.04,
-   "aftermath": 388.44,
-   "close": 390.04,
-   "eye_end": 396.04,
-   "end_card": 398.44,
-   "end": 408.44
+   "c2": 120.72,
+   "c3": 135.96,
+   "quotes1": 143.4,
+   "c4": 156.36,
+   "free": 164.4,
+   "card_meat": 187.56,
+   "s1": 187.56,
+   "ir": 205.8,
+   "ir_end": 215.4,
+   "s2": 222.76,
+   "farmer": 235.64,
+   "farmer_end": 260.4,
+   "s3": 264.4,
+   "s4": 278.44,
+   "s5": 301.6,
+   "s6": 312.96,
+   "night": 325.84,
+   "worst_pre": 346.76,
+   "music_cut": 356.36,
+   "worst": 358.76,
+   "worst_end": 361.96,
+   "aftermath": 366.36,
+   "close": 367.96,
+   "eye_end": 373.96,
+   "end_card": 376.36,
+   "end": 386.36
   },
   "parts": {
    "cold": [
@@ -2168,19 +2943,19 @@
    ],
    "two": [
     88.48,
-    191.68
+    187.56
    ],
    "three": [
-    191.68,
-    345.36
+    187.56,
+    325.84
    ],
    "night": [
-    345.36,
-    390.04
+    325.84,
+    367.96
    ],
    "close": [
-    390.04,
-    408.44
+    367.96,
+    386.36
    ]
   }
  }

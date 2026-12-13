@@ -11,7 +11,9 @@ Events (timeline seconds; sizes are fractions of frame height):
   {"type":"lower", "t0":3.0, "t1":7.0, "title":"THE HATCHERY", "sub":"New South Wales, Australia"}
   {"type":"chapter", "t0":3.0, "t1":7.0, "kicker":"PART ONE", "title":"THE HATCHERY"}
   {"type":"bar", "t0":3.0, "t1":8.0, "left":"DAY 1", "right":"DAY 35", "from":0.04, "to":3.0,
-   "unit":"KG", "dur":2.4, "decimals":2}
+   "unit":"KG", "dur":2.4, "decimals":2, "fill":1.0}       fill < 1: the bar stops short of the end
+  {"type":"rect", "t0":3.0, "t1":6.0, "cx":0.5, "cy":0.5, "w":0.21, "h":0.297, "label":"A SHEET OF PAPER"}
+                                                             a draw-on outline (w, h as fractions of height)
   {"type":"circle", "t0":3.0, "t1":6.0, "cx":0.42, "cy":0.55, "r":0.09, "label":"MALE", "side":1}
 """
 from __future__ import annotations
@@ -29,7 +31,7 @@ BONE = (232, 226, 214)
 ASH = (168, 162, 152)
 RED = (196, 38, 38)
 COLORS = {"bone": BONE, "ash": ASH, "red": RED}
-GRAPHIC_TYPES = {"text", "words", "counter", "lower", "chapter", "bar", "circle"}
+GRAPHIC_TYPES = {"text", "words", "counter", "lower", "chapter", "bar", "circle", "rect"}
 
 _fonts = {}
 
@@ -408,7 +410,7 @@ class Graphics:
         p = e_io((t - e["t0"] - 0.3) / e.get("dur", 2.4))
         track = img[y:y + th, x0:x1]
         img[y:y + th, x0:x1] = track * (1 - 0.35 * a) + 0.35 * a * np.array(ASH, np.float32) / 255
-        xf = int(x0 + (x1 - x0) * p)
+        xf = int(x0 + (x1 - x0) * p * e.get("fill", 1.0))
         if xf > x0:
             img[y:y + th, x0:xf] = img[y:y + th, x0:xf] * (1 - a) + a * np.array(BONE, np.float32) / 255
             img[y - th:y + 2 * th, max(x0, xf - th):xf] = img[y - th:y + 2 * th, max(x0, xf - th):xf] * (1 - a) + \
@@ -460,4 +462,49 @@ class Graphics:
                 tp, _ = text_patch(e["label"].upper(), "SemiBold", 0.034 * H, BONE, tracking=0.1, pad=0.3)
                 img = blit(img, with_shadow(tp, 0.008 * H, 0.5), lx + side * 0.008 * H, ly, la,
                            anchor=(0.0 if side > 0 else 1.0, 0.75))
+        return img
+
+    # -------------------------------------------------------------- outline box
+    def _rect(self, img, e, t, i):
+        """A thin red outline drawn on corner to corner (a size comparison: a sheet of paper),
+        with a label above it. Sizes are fractions of frame height."""
+        H, W = self.H, self.W
+        pin, pout, u = io_env(t, e["t0"], e["t1"], 0.7, 0.3)
+        if pin <= 0 or pout <= 0:
+            return img
+        a = e_io(pout)
+        cx, cy, w, h = e["cx"] * W, e["cy"] * H, e["w"] * H, e["h"] * H
+        x0, y0 = cx - w / 2, cy - h / 2
+        pts = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h), (x0, y0)]
+        per = 2 * (w + h)
+        done = per * e_out(pin)
+        pad = int(0.02 * H)
+        bx0, by0 = int(x0) - pad, int(y0) - pad
+        bw, bh = int(w) + 2 * pad, int(h) + 2 * pad
+        m = np.zeros((bh * 2, bw * 2), np.uint8)          # 2x supersampled stroke
+        th = max(2, int(0.0045 * H * 2))
+        left = done
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            seg = math.hypot(bx - ax, by - ay)
+            if left <= 0:
+                break
+            f = min(1.0, left / seg)
+            ex, ey = ax + (bx - ax) * f, ay + (by - ay) * f
+            cv2.line(m, (int((ax - bx0) * 2), int((ay - by0) * 2)), (int((ex - bx0) * 2), int((ey - by0) * 2)),
+                     255, th, cv2.LINE_AA)
+            left -= seg
+        m = cv2.resize(m, (bw, bh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255 * a
+        xa, ya, xb, yb = max(0, bx0), max(0, by0), min(W, bx0 + bw), min(H, by0 + bh)
+        mm = m[ya - by0: yb - by0, xa - bx0: xb - bx0, None]
+        glow = cv2.GaussianBlur(mm[..., 0], (0, 0), 0.006 * H)[..., None] * 0.6
+        reg = img[ya:yb, xa:xb] * (1 - glow * 0.5)
+        img[ya:yb, xa:xb] = reg * (1 - mm) + np.array(RED, np.float32) / 255 * mm
+        if e.get("label"):
+            la = e_out((t - e["t0"] - 0.55) / 0.35) * a
+            if la > 0:
+                key = ("rect", i)
+                if key not in self.cache:
+                    tp, _ = text_patch(e["label"].upper(), "SemiBold", 0.032 * H, BONE, tracking=0.12, pad=0.3)
+                    self.cache[key] = with_shadow(tp, 0.008 * H, 0.5)
+                img = blit(img, self.cache[key], cx, y0 - 0.035 * H, la, 1.0, 0.004 * H * (1 - la), anchor=(0.5, 0.5))
         return img
