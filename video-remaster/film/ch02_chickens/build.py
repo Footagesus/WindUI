@@ -404,8 +404,8 @@ def build():
            note="tease: the night catch")
     c.swoosh(t1, "crash", flash=0.8)
     t2 = c.t
-    c.shot(51, a=0.04, dur=1.0, frame=[0.11, 0.0, 0.78], expo=0.2, note="tease: battery cages")
-    c.swoosh(t2, "whip", flash=0.6, direction=1)
+    c.shot(51, a=1.16, dur=1.0, frame=[0.11, 0.0, 0.78], expo=0.2, note="tease: battery cages")  # past the source fade-in
+    c.swoosh(t2, "whip", flash=0.85, direction=1)
     t3 = c.t
     c.shot(24, a=0.10, dur=1.04, fx={"mono": 0.6}, note="tease: the belt to the grinder")
     c.swoosh(t3, "crash", flash=0.8)
@@ -519,13 +519,13 @@ def build():
         c.ev(type="flash", t=tt, attack=0.03, hold=0.0, decay=0.2, peak=0.4)
         c.snd("text_hit", tt + 0.01, level_db=-11.0, seed=int(tt * 10) % 41)
     c.shot(31, a=0.20, to="L3-0.10", note="the females go on")
-    G([35, {"n": 37, "a": 0.30, "w": 1.5}], to="L4-0.08")
+    G([{"n": 35, "a": 1.08}, {"n": 37, "a": 0.30, "w": 1.5}], to="L4-0.08")  # 35 opens on black + a fade in the source
     t_b = c.t
     c.shot(38, a=0.12, to="L5-0.10", note="debeaking")
     c.ev(type="punch", t=t_b + 0.4, amt=0.06, attack=0.5, until=c.t)
     c.ev(type="lower", t0=t_b + 0.3, t1=c.t - 0.1, title="beak trimming", sub="at the hatchery")
     c.snd("swish", t_b + 0.3, level_db=-10.0)
-    G([{"n": 39, "restore": WEB}, 40], to="W5:driven-0.05")
+    G([{"n": 39, "restore": WEB, "wb": [1.04, 0.94, 1.08]}, {"n": 40, "a": 0.50}], to="W5:driven-0.05")  # 39: green tubes (measured)
     c.mark("driven")
     c.swoosh(c.t, "whip", direction=1, level_db=-6.0, flash=0.3)
     c.throw("W5:driven-0.03", "E5+0.05", delay=0.36, fb=0.4, wet_db=-9.0)

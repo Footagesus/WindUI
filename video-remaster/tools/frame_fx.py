@@ -158,11 +158,15 @@ class FrameFX:
             M = cv2.getRotationMatrix2D((cx * W, cy * H), rot, s)
             M[0, 2] += dx + hx
             M[1, 2] += dy
-            out = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            # A whip slides the picture sideways: fill what it uncovers with the far side of
+            # the same frame (a continuous pan), never a mirror, whose symmetric ghost shapes
+            # survive the blur and read as a glitch.
+            border = cv2.BORDER_WRAP if abs(hx) > 0.5 else cv2.BORDER_REFLECT
+            out = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=border)
         if zb > 0.004:
             out = self._zoom_blur(out, zb, zc)
         if hb > 0.004:
-            out = self._h_blur(out, hb)
+            out = self._h_blur(out, hb, wrap=True)
         return out
 
     def _zoom_blur(self, img, k, c, n=10):
@@ -178,12 +182,17 @@ class FrameFX:
         w = min(1.0, k / 0.03)
         return img * (1 - w) + blur * w
 
-    def _h_blur(self, img, k):
+    def _h_blur(self, img, k, wrap=False):
         W, H = self.W, self.H
         sw, sh = W // 4, H // 4
         small = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA)
         ksz = max(3, int(k * sw) | 1)
-        blur = cv2.blur(small, (ksz, 1), borderType=cv2.BORDER_REFLECT)
+        if wrap:                     # cv2.blur has no wrap border: pad by hand
+            pw = min(sw, ksz // 2 + 1)
+            padded = np.pad(small, ((0, 0), (pw, pw), (0, 0)), mode="wrap")
+            blur = cv2.blur(padded, (ksz, 1), borderType=cv2.BORDER_REFLECT)[:, pw:pw + sw]
+        else:
+            blur = cv2.blur(small, (ksz, 1), borderType=cv2.BORDER_REFLECT)
         blur = cv2.resize(blur, (W, H), interpolation=cv2.INTER_LINEAR)
         w = min(1.0, k / 0.03)
         return img * (1 - w) + blur * w
