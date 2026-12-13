@@ -44,14 +44,21 @@ def _to_rgba(img):
     return np.asarray(img, np.float32) / 255.0
 
 
-def chapter_card(numeral: str, title: str, w=W, h=H):
+def chapter_card(numeral: str, title: str, w=W, h=H, lowercase=True):
+    """Chapter card. Lowercase by default: Visual Venture sets its captions in
+    lowercase (verified, research/03 A3), which reads quiet and diary-like."""
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     cy = h // 2
-    # kicker in words ("PART TWO"): spaced roman numerals read like a pause icon
-    _tracked(d, (w / 2, cy - 70), numeral.upper(), _font("Inter-Regular.ttf", 30), ASH + (255,), tracking=0.32)
+    k = numeral.lower() if lowercase else numeral.upper()
+    t = title.lower() if lowercase else title.upper()
+    # kicker in words ("part two"): spaced roman numerals read like a pause icon
+    _tracked(d, (w / 2, cy - 70), k, _font("Inter-Regular.ttf", 32), ASH + (255,), tracking=0.10)
     d.line([(w / 2 - 70, cy - 28), (w / 2 + 70, cy - 28)], fill=ASH + (200,), width=2)
-    _tracked(d, (w / 2, cy + 58), title.upper(), _font("Inter-Medium.ttf", 80), BONE + (255,), tracking=0.14)
+    if lowercase:   # draw the whole string so the font's own kerning is kept
+        d.text((w / 2, cy + 58), t, font=_font("Inter-Medium.ttf", 84), fill=BONE + (255,), anchor="ms")
+    else:
+        _tracked(d, (w / 2, cy + 58), t, _font("Inter-Medium.ttf", 80), BONE + (255,), tracking=0.14)
     return _to_rgba(im)
 
 

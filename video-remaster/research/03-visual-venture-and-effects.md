@@ -32,7 +32,7 @@
 ## 0. TL;DR
 
 ### 0.1 Visual Venture's style in 10 points
-1. **What it is.** "Dark internet documentaries" ([SOURCE] [TVDB](https://thetvdb.com/series/visual-venture), [village.ai](https://village.ai/company/visualventure)). It is run by **Gerard Christian** ([SOURCE] [YouTube Wiki](https://youtube.fandom.com/wiki/Visual_Venture)), who co-founded it with **Sammie**, a former commercial video editor ([SOURCE] [ShoutoutLA](https://shoutoutla.com/meet-visual-venture/)). It is about internet culture, not nature.
+1. **What it is.** "Dark internet documentaries" ([SOURCE] [TVDB](https://thetvdb.com/series/visual-venture), [village.ai](https://village.ai/company/visualventure)). It is run by **Gerard Christian** ([SOURCE] [YouTube Wiki](https://youtube.fandom.com/wiki/Visual_Venture)), who co-founded it with **Sammie**, a professional commercial video editor ([SOURCE] [ShoutoutLA](https://shoutoutla.com/meet-visual-venture/)). It is about internet culture, not nature.
 2. **Length and format.** Long-form episodes of about **15–25 minutes** ([SOURCE] an older hiring post on [ytjobs.co](https://ytjobs.co/job/2870)); for example, one 2025 episode runs **19 min** ([TVDB](https://thetvdb.com/series/visual-venture/episodes/11068896)). There are also compilations of about 1.5 hours ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/WebVideo/VisualVenture)).
 3. **Cadence.** Roughly **weekly**. TVDB lists 56 uploads for 2025 ([series page](https://thetvdb.com/series/visual-venture)), and the founders kept to weekly uploads from the start ([ShoutoutLA](https://shoutoutla.com/meet-visual-venture/)).
 4. **Structure.** Case files and lists ("Internet Mysteries That Were FINALLY Solved", "Disturbing Moments Captured Live on TV"; [TVDB 2025](https://thetvdb.com/series/visual-venture/allseasons/official)). **Every episode ends with a lesson for the viewer, followed by the channel's name** ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/WebVideo/VisualVenture)).
@@ -57,12 +57,12 @@
 | 4 | Hard cut to black plus a click-free silence drop (T16) | `aeval` |
 | 5 | Living freeze-frame: the image holds, the grain keeps moving (T7) | `loop`, then grain |
 | 6 | Eyeshine isolation: "only the eyes remain" (T14) | RGB `exposure` + soft luma key |
-| 7 | Halation on hard highlights (T2) | — |
-| 8 | Specimen-label lower thirds (T21) | — |
-| 9 | Lowercase serif chapter cards with long fades (T20) | — |
+| 7 | Halation on hard highlights (T2) | `gblur` glow + `screen` blend in RGB |
+| 8 | Specimen-label lower thirds (T21) | `drawbox` + `drawtext` |
+| 9 | Lowercase serif chapter cards with long fades (T20) | `drawtext` with an `alpha` fade |
 | 10 | Shape and motion match cuts that carry meaning, aligned in Pillow (T19) | Pillow affine |
 | 11 | One aspect-ratio shift at the climax (T18) | animated `overlay` |
-| 12 | Silver-retention ("bleach-bypass") grade for the violent passages only (T5) | — |
+| 12 | Silver-retention ("bleach-bypass") grade for the violent passages only (T5) | `hue=s=0` + `overlay` blend + `eq` |
 
 Close runners-up: sub-pixel gate weave (T3), breathing exposure (T11), step-printing (T9) and imperceptible drift (T25).
 
@@ -96,7 +96,7 @@ The full list is in §B3.
 | Is the style recognisable and copied? | Yes. Third parties publish "How I Edit Documentary Video LIKE Visual Venture in After Effects" tutorials (Part 2; Part 1 is at youtu.be/bXBhFPiuLZY). | [SOURCE] [YouTube listing](https://www.youtube.com/watch?v=Nz4iNDxxTvU) |
 
 ## A2. Format, structure and cadence
-- **Length.** One hiring post says the channel makes documentaries of roughly **15–25 minutes** [SOURCE] ([ytjobs.co](https://ytjobs.co/job/2870)). That post was about 1,341 days old at indexing, so the figure may be dated.
+- **Length.** One hiring post says the channel makes documentaries of roughly **15–25 minutes** [SOURCE] ([ytjobs.co](https://ytjobs.co/job/2870)). That post was about 1,341 days old at indexing, so the figure may be dated. The search extract did not name the page; this listing is my best match.
   - Example: "The Teacher Who Became FBI's Most Wanted Criminal" (5 Apr 2025) runs **19 min** ([TVDB](https://thetvdb.com/series/visual-venture/episodes/11068896)).
   - Recent compilations run "around one hour and a half" ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/WebVideo/VisualVenture)).
 - **Cadence.**
@@ -142,14 +142,14 @@ The full list is in §B3.
 
 | Date | Subscribers | Videos | Source |
 |---|---|---|---|
-| ~2022–23 snapshot | 1.15M | 102 | [YT.Careers](https://yt.careers/youtube_channels/819) (undated extract) |
 | 2 Apr 2025 | 1M milestone | — | [YouTube Wiki](https://youtube.fandom.com/wiki/Visual_Venture) |
 | 19 Jun 2025 | 1.11M | 98 | [vidIQ](https://vidiq.com/youtube-stats/channel/UCt3JiNkefsfbA2N4SgEkoiQ) (as quoted in file 01) |
+| Undated (probably mid-to-late 2025, given 102 videos) | 1.15M | 102 | [YT.Careers](https://yt.careers/youtube_channels/819) |
 | 2 Apr 2026 | ~1.6M; 194.7M views | 143 | [SpeakRJ](https://www.speakrj.com/audit/report/UCt3JiNkefsfbA2N4SgEkoiQ/youtube) (a modelled estimate) |
 | 7 Oct 2026 | 2M milestone | — | [YouTube Wiki](https://youtube.fandom.com/wiki/Visual_Venture) |
 | 3 Nov 2026 | ~2.03M (+~40k over 28 days) | 176 | [vidIQ](https://vidiq.com/youtube-stats/channel/UCt3JiNkefsfbA2N4SgEkoiQ/) |
 
-- The first and fourth rows conflict on dates (1.15M before the "1M milestone"). Treat aggregator figures as approximate.
+- Treat aggregator figures as approximate. They are snapshots and estimates, not official counts.
 - Most-viewed video: "How the Internet Destroyed Generation Alpha" (18 May 2024), with 3.9M+ views ([YouTube Wiki](https://youtube.fandom.com/wiki/Visual_Venture)).
 - Latest upload seen by vidIQ: "Things You Should NEVER Google" (31 Oct 2026).
 
@@ -257,11 +257,11 @@ Visual Venture is about the internet, so this section takes the traits verified 
 | Heavy or pulsing vignettes | Same complaint thread ("chromatic aberration and vignetting"). The pulsing variant is [UNSOURCED]. | [SOURCE] NeoGAF (above) | T11 breathing exposure at 2–4%; T14 eyeshine isolation |
 | Velocity edits and speed ramps on the beat | CapCut itself lists velocity edits as "trending strongly". Template editing "can lead to videos that look similar". There is an op-ed against TikTok "edits". | [SOURCE] [CapCut trends](https://www.capcut.com/help/latest-capcut-editing-trends), [Qoo10](https://www.qoo10.co.id/en/tech/97674/capcuts-ai-push-makes-fast-edits-look-cinematic-but-the-results-can-feel-repetitive/), [Cornell Sun](https://www.cornellsun.com/article/2026/08/hater-friday-stop-making-tiktok-edits) | T9 step-printing; T7 living freeze |
 | Zoom, spin and whip "travel" transitions | "Almost cliché, 'Sam Kolder-ish'"; widely sold as free preset packs | [SOURCE] [Fstoppers](https://fstoppers.com/vfx/art-creating-captivating-travel-films-210692), [Motion Array](https://motionarray.com/learn/premiere-pro/sam-kolder-transition-premiere-pro/), [4K Shooters](https://4kshooters.net/2018/06/14/download-these-dope-sam-kolder-style-free-premiere-pro-transitions) | Straight cuts; T15; T19 |
-| Visible transitions in general | "Most YouTube transitions should be straight cuts". Overuse "can make your YouTube videos seem amateurish". Overused fades and checkerboards. | [SOURCE] [Descript](https://descript.com/blog/article/youtube-transitions-that-will-level-up-your-video), [Soundstripe](https://www.soundstripe.com/blogs/4-ways-to-avoid-overused-youtube-transitions), [Artlist](https://artlist.io/blog/essential-video-transitions-youtubers-need-to-start-using/) | Cuts; one signature transition (T15) |
+| Visible transitions in general | Descript argues most YouTube transitions should be straight cuts, because a visible transition draws attention to the edit. Soundstripe says overuse "can make your YouTube videos seem amateurish" and names overused fades and checkerboards. | [SOURCE] [Descript](https://descript.com/blog/article/youtube-transitions-that-will-level-up-your-video), [Soundstripe](https://www.soundstripe.com/blogs/4-ways-to-avoid-overused-youtube-transitions), [Artlist](https://artlist.io/blog/essential-video-transitions-youtubers-need-to-start-using/) | Cuts; one signature transition (T15) |
 | Crash zooms and punch-ins; lazy match cuts; stock "M31" LUT; gimbal barrel rolls; robotic gimbal moves | Fstoppers' "9 Video Gimmicks" list | [SOURCE] [Fstoppers](https://fstoppers.com/originals/9-video-gimmicks-avoid-2020-445421) | T25 imperceptible drift; T19 only where the match *means* something |
-| Star wipes, glittery flares, page curls; spinning or flying titles | Signal "amateur"; "less is more" | [SOURCE] [Videomaker](https://www.videomaker.com/article/c1/15667-overused-conventions/), [Videomaker](https://www.videomaker.com/videonews/2013/12/10-video-editing-habits-to-give-up/), [Videomaker](https://www.videomaker.com/article/c15/8736-take-5-five-video-no-nos/) | T20 static serif cards |
+| Star wipes, glittery flares, page curls; spinning or flying titles | Editing-advice articles say "nothing signals 'amateur' more than" star wipes, flares and page curls, and that spinning or flying titles are dated. The common rule is "less is more". (The search extract did not tie each quote to a specific page among these.) | [SOURCE] [Videomaker](https://www.videomaker.com/article/c1/15667-overused-conventions/), [Videomaker](https://www.videomaker.com/videonews/2013/12/10-video-editing-habits-to-give-up/), [Videomaker](https://www.videomaker.com/article/c15/8736-take-5-five-video-no-nos/), [MotionElements](https://www.motionelements.com/blog/articles/10-video-editing-mistakes-to-avoid), [Finchley](https://finchley.co.uk/finchley-learning/common-mistakes-to-avoid-when-using-video-editing-effects), [Lightworks](https://lwks.com/blog/common-video-editing-mistakes-and-how-to-avoid-them-part-one) | T20 static serif cards |
 | The faceless-documentary toolkit: 15 fps "stop-motion" comps, light leaks and textures, 3D camera moves on stills, AI images | This is what tutorials for the SunnyV2 and MagnatesMedia styles teach. Many channels now share one look. | [SOURCE] digests: [SunnyV2 style](https://recapio.com/digest/how-to-edit-documentary-video-like-sunnyv2-in-after-effects-tutorial-hindi-english-by-harshvardhan-v), [doc style](https://recapio.com/digest/how-to-make-documentary-editing-style-after-effects-tutorial-by-bart-vfx), [MagnatesMedia](https://recapio.com/digest/documentary-style-editing-breakdown-magnatesmedia-how-to-edit-documentary-in-after-effects-by-pradee), [MagnatesMedia 3D](https://recapio.com/digest/how-to-edit-3d-documentaries-like-magnatesmedia-in-after-effects-by-bethecut-studio) | Real footage plus T1–T3; no parallax tricks on stills |
-| Simulating camera and film flaws "to look cinematic" (overlay grain, CA, lens dirt) | "A player is a person, not a camera" | [SOURCE] [PC Gamer, six effects](https://www.pcgamer.com/six-terrible-graphical-effects-that-need-to-stop) | Only *motivated, measured* emulation (T1–T3), never overlay packs |
+| Simulating camera and film flaws "to look cinematic" (overlay grain, CA, lens dirt) | Chasing a "cinematic" feel pushes designers to imitate equipment flaws, though "an FPS player is a person, not a camera" | [SOURCE] [PC Gamer, six effects](https://www.pcgamer.com/six-terrible-graphical-effects-that-need-to-stop) | Only *motivated, measured* emulation (T1–T3), never overlay packs |
 | Camera shake on every beat; white-flash transitions; glitch and datamosh; VHS and camcorder overlays; film-burn and light-leak packs; heavy bloom and glow; Twixtor slow-mo; dust-and-scratches packs; typewriter subtitle pops; whoosh or riser on every cut | Widely recognised as "edit" clichés, but **not sourced in this session** (the search budget ran out; Reddit was not searchable) | [UNSOURCED] | See the T-numbers in §B4 |
 
 ## B2. Ground rules: fresh but not cheap [PRACT / INFERENCE]
@@ -311,7 +311,7 @@ FFmpeg 6.1.1 accepts newlines in the script [TESTED].
 
 #### T1. Luma-weighted living grain [TESTED]
 - **Look:** fine, moving, slightly clumpy grain. It is strongest in the midtones, almost absent in deep blacks, and light in highlights. It is luma-only, so there are no colour speckles.
-- **Purpose:** makes the image feel photographed and physical, and **dithers banding** in dark skies. The grain in the 02 comparison hid the stepped gradient visible in the clean original.
+- **Purpose:** makes the image feel photographed and physical, and **dithers banding** in dark skies. In my test of the full print chain, the grain hid the gradient stepping that was visible in the clean plate.
 - **When:** the whole film at a low base level. Raise it in memory or aftermath passages. Keep it constant within a scene.
 - **Recipe (FFmpeg):**
 
@@ -391,7 +391,7 @@ zscale=t=bt709:m=bt709:r=tv,format=yuv420p[out]
 perspective=x0='(0.20*sin(2*PI*in/23.3)+0.10*sin(2*PI*in/6.7+1.3))':y0='(0.30*sin(2*PI*in/19.1+0.7)+0.15*sin(2*PI*in/5.3+2.1))':x1='W+(0.20*sin(2*PI*in/23.3)+0.10*sin(2*PI*in/6.7+1.3))':y1='(0.30*sin(2*PI*in/19.1+0.7)+0.15*sin(2*PI*in/5.3+2.1))':x2='(0.20*sin(2*PI*in/23.3)+0.10*sin(2*PI*in/6.7+1.3))':y2='H+(0.30*sin(2*PI*in/19.1+0.7)+0.15*sin(2*PI*in/5.3+2.1))':x3='W+(0.20*sin(2*PI*in/23.3)+0.10*sin(2*PI*in/6.7+1.3))':y3='H+(0.30*sin(2*PI*in/19.1+0.7)+0.15*sin(2*PI*in/5.3+2.1))':interpolation=cubic:eval=frame
 ```
 
-- **Measured:** with amplitudes 0.35/0.53 px, peak-to-peak motion was **0.6 px horizontal and 1.0 px vertical**, with mean steps of 0.07 and 0.13 px per frame. I found no border artifacts: edge columns and rows matched the interior.
+- **Measured:** in a test where the sine amplitudes summed to 0.34 px (x) and 0.53 px (y), peak-to-peak motion was **0.6 px horizontal and 1.0 px vertical**, with mean steps of 0.07 and 0.13 px per frame. The recipe above uses slightly smaller amplitudes (0.30 and 0.45 px). I found no border artifacts: edge columns and rows matched the interior.
 - **Ranges per component:** x 0.1–0.3 px, y 0.2–0.5 px. Use 2–3 periods that don't share a common multiple.
 - **numpy alternative:** offsets from smoothed noise, plus `Image.transform(..., Image.AFFINE, (1,0,-dx,0,1,-dy), resample=BICUBIC)` [TESTED].
 - **Failure modes:**
@@ -749,7 +749,7 @@ drawtext=fontfile=SERIF.ttf:text='chapter two':fontcolor=0xE6E1D6:fontsize=h*0.0
 
 #### T23. Hold one colour (keep a single red) [TESTED]
 - **Recipe:** `colorhold=color=0xAA1614:similarity=0.12:blend=0.06`. This kept the red berries and turned the brown fur fully grey.
-  - With `huesaturation=saturation=-1:colors=y+g+c+b+m` the fur leaked colour.
+  - With `huesaturation=saturation=-1:colors=y+g+c+b+m:strength=3` the fur leaked colour.
 - **Use it for:** a non-gore red, such as a single berry, a bird or a leaf.
 - **Failure modes:**
   - It is a famous cliché (the *Sin City* or "girl in the red coat" homage).
