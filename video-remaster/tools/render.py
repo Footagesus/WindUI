@@ -13,6 +13,8 @@ Timeline item types
      "fx":{"halation":0.10,"grain":0.030,"breath":0.006,"echo":0.0,
            "sight_fade":{"start":3.0,"end":7.0,"cx":0.5,"cy":0.5}},
      "label":{"latin":"...","record":"...","t":1.0,"dur":4.5}}
+  Top level: "captions":[{"t0":12.3,"t1":14.1,"text":"..."}]  (timeline seconds; words heard
+     in the footage, drawn after the finishing so they stay crisp)
 
 Every pixel operation is deterministic classic image processing.
 """
@@ -62,7 +64,21 @@ class ShotSource:
         self.sw, self.sh, _, _ = L.probe(src)
         self.it, self.W, self.H, self.fps = it, W, H, fps
         speed = it.get("speed", 1.0)
-        pre = L.restore_chain(self.sh, edl.get("restore", "web"))
+        pre = ""
+        if self.sw > W * 1.2 or it.get("frame"):
+            # Big source (4K): crop the framing window in ffmpeg and scale it to just above
+            # the output size, so Python never touches 4K frames. The window keeps the
+            # output's aspect; [x, y, w] are fractions of the source width/height.
+            fx_, fy_, fw_ = it.get("frame", [0.0, 0.0, 1.0])
+            cw = int(round(fw_ * self.sw / 2)) * 2
+            ch = int(round(cw * H / W / 2)) * 2
+            cx_ = min(max(0, int(round(fx_ * self.sw))), self.sw - cw)
+            cy_ = min(max(0, int(round(fy_ * self.sh))), self.sh - ch)
+            ow, oh = int(round(W * 1.06 / 2)) * 2, int(round(H * 1.06 / 2)) * 2
+            pre = f"crop={cw}:{ch}:{cx_}:{cy_},scale={ow}:{oh}:flags=lanczos"
+            self.sw, self.sh = ow, oh
+        rc = L.restore_chain(self.sh, it.get("restore", edl.get("restore", "web")))
+        pre = ",".join(x for x in (pre, rc) if x)
         if abs(speed - 1.0) > 1e-3:
             pre += f",setpts=PTS/{speed}"
         self.reader = L.Reader(src, it["in"], it["out"], self.sw, self.sh, vf_pre=pre,
@@ -159,6 +175,17 @@ def render_range(args):
            "vig_mono": L.vignette_mask(W, H, edl.get("vignette_mono", 0.34))[..., None]}
     wtr = Writer(path, W, H, fps, edl)
     cards = {}
+    caps, cap_layers = edl.get("captions", []), {}
+
+    def captions(img, tg):
+        for c in caps:
+            if c["t0"] - 0.05 <= tg <= c["t1"] + 0.05:
+                if c["text"] not in cap_layers:
+                    cap_layers[c["text"]] = T.caption(c["text"], W, H)
+                img = T.composite(img, cap_layers[c["text"]],
+                                  T.opacity_curve(tg, c["t0"], c["t1"], c.get("fade", 0.12), c.get("fade", 0.12)))
+        return img
+
     frame_idx = int(round(starts[i0] * fps))
     for k in range(i0, i1):
         it = edl["timeline"][k]
@@ -183,6 +210,7 @@ def render_range(args):
                 if layer is not None:
                     img = T.composite(img, layer, T.opacity_curve(t, 0, dur, it.get("fade_in", 1.4), it.get("fade_out", 1.2)))
                 img = ctx["grain"].apply(img, strength=ctx["grain_amt"] * 1.2, frame_idx=frame_idx) * ctx["vig"]
+                img = captions(img, starts[k] + t)
                 wtr.write(img); frame_idx += 1
             continue
         # --- shot (a shot entered by a shadow dissolve continues the source that
@@ -222,6 +250,7 @@ def render_range(args):
                 b = tail_src.next(tg)
                 img = shadow_mix(img, b, (j - (n - tail_n) + 1) / (tail_n + 1))
             img = finish(img, it, tl, tg, frame_idx, ctx)
+            img = captions(img, tg)
             wtr.write(img); frame_idx += 1
         src.close()
         if tail_src is not None:

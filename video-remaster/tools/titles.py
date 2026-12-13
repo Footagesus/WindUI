@@ -97,6 +97,33 @@ def specimen_label(latin: str, record: str, w=W, h=H, x=150, y=None):
     return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
 
 
+def caption(text: str, w=W, h=H, y=None, size=None):
+    """Words heard in the footage (hidden-camera voices), set like Visual Venture's
+    captions: lowercase, plain Inter, bottom centre, no box. A wide, heavily feathered
+    darkening sits behind the line so it reads on any frame without looking like a bar.
+    Sized for 2560x1440 and scaled with the frame."""
+    k = h / 1440.0
+    size = int(round((size or 46) * k))
+    y = int(round(h - 150 * k)) if y is None else y
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    f = _font("Inter-Regular.ttf", size)
+    t = text.lower()
+    d.text((w / 2, y), t, font=f, fill=BONE + (255,), anchor="ms")
+    tw = d.textlength(t, font=f)
+    layer = _to_rgba(im)
+    import cv2
+    m = np.zeros((h // 4, w // 4), np.float32)
+    cv2.ellipse(m, (int(w / 8), int((y - size * 0.35) / 4)), (int((tw / 2 + 120 * k) / 4), int(70 * k / 4)),
+                0, 0, 360, 1.0, -1)
+    m = cv2.GaussianBlur(m, (0, 0), 16 * k)
+    m = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR) * 0.42
+    a_text = layer[..., 3]
+    a = a_text + m * (1 - a_text)
+    rgb = np.where(a[..., None] > 1e-6, layer[..., :3] * (a_text / np.maximum(a, 1e-6))[..., None], 0)
+    return np.concatenate([rgb, a[..., None]], -1).astype(np.float32)
+
+
 def end_card(line1: str, line2: str = "", w=W, h=H):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)

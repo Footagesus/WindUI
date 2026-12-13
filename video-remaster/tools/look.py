@@ -318,7 +318,14 @@ def camera_matrix(src_w, src_h, out_w, out_h, scale, cx, cy, dx=0.0, dy=0.0, rot
 # 3. FFmpeg I/O
 # =============================================================================
 def restore_chain(src_h: int, quality: str = "web") -> str:
-    """Conservative clean-up. 'web' = typical YouTube-compressed source."""
+    """Conservative clean-up. 'web' = typical YouTube-compressed source; 'master' = a clean
+    high-bitrate master (deband only); 'night' = noisy infrared/low-light footage; 'none'."""
+    if quality == "none":
+        return ""
+    if quality == "master":
+        return "deband=1thr=0.012:2thr=0.012:3thr=0.012:range=16:blur=1"
+    if quality == "night":
+        return "hqdn3d=2.4:2.0:4.5:4,deband=1thr=0.015:2thr=0.015:3thr=0.015:range=16:blur=1"
     parts = []
     if quality in ("web", "poor"):
         parts.append("deblock=filter=weak:block=8:alpha=0.08:beta=0.06:gamma=0.06:delta=0.06")

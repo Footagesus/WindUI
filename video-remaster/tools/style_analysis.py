@@ -21,8 +21,23 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 AW, AH = 256, 144          # analysis size
+SEG_SS, SEG_T = 0.0, None  # optional segment of a long film (--ss=, --t=); reported times stay relative, labels absolute
+
+
+def in_args(path):
+    a = ["-skip_loop_filter", "all"]  # faster decode; invisible at 256x144
+    if SEG_SS:
+        a += ["-ss", str(SEG_SS)]
+    a += ["-i", path]
+    if SEG_T:
+        a += ["-t", str(SEG_T)]
+    return a
 TW, TH = 192, 108          # contact-sheet thumbnail size
 THUMB_STEP_S = 0.25
+
+
+def fmt_t(t):
+    return f"{t:6.1f}s" if not SEG_SS else f"{int(t // 60)}:{t % 60:04.1f}"
 
 
 def probe(path):
@@ -61,9 +76,12 @@ def motion(prev_g, g):
     return s, rot, tx, ty, True
 
 
-def first_pass(path, fps):
-    cmd = ["ffmpeg", "-v", "error", "-i", path, "-an", "-vf", f"scale={AW}:{AH}:flags=area,format=rgb24",
-           "-f", "rawvideo", "-"]
+def first_pass(path, fps, crop=None):
+    vf = f"scale={AW}:{AH}:flags=area,format=rgb24"
+    if crop:  # (x0, y0, x1, y1) in fractions of the frame, e.g. the picture band of a 9:16 recut
+        x0, y0, x1, y1 = crop
+        vf = f"crop=trunc(iw*{x1 - x0}/2)*2:trunc(ih*{y1 - y0}/2)*2:iw*{x0}:ih*{y0}," + vf
+    cmd = ["ffmpeg", "-v", "error", *in_args(path), "-an", "-vf", vf, "-f", "rawvideo", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=AW * AH * 3 * 8)
     fsz = AW * AH * 3
     luma, sat, dpix, dhist, mot, tiny, thumbs, tmax = [], [], [], [], [], [], {}, []
@@ -245,7 +263,7 @@ def classify_motion(mot, a, b, fps):
 
 def audio_stats(path, cut_times):
     sr = 22050
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"],
+    raw = subprocess.run(["ffmpeg", "-v", "error", *in_args(path), "-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"],
                          capture_output=True).stdout
     x = np.frombuffer(raw, np.float32)
     if len(x) < sr:
@@ -313,7 +331,7 @@ def contact_sheets(shots, thumbs, fps, outdir, motions, per_page=48, cols=8):
             mk = motions[p0 + j].get("kind", "")
             short = {"static": "", "push-in": " · push", "pull-out": " · pull", "pan/drift": " · pan",
                      "shake/handheld": " · shake", "unknown": ""}.get(mk, "")
-            d.text((x + 2, y + TH + 4), f"#{p0 + j + 1}  {a / fps:6.1f}s  {(b - a) / fps:4.1f}s{short}",
+            d.text((x + 2, y + TH + 4), f"#{p0 + j + 1}  {fmt_t(a / fps + SEG_SS)}  {(b - a) / fps:4.1f}s{short}",
                    font=font, fill=(200, 196, 188))
         pth = os.path.join(outdir, f"contact_{len(pages) + 1:02d}.jpg")
         sheet.save(pth, quality=85)
@@ -362,12 +380,12 @@ def timeline_png(path_png, n, fps, luma, sat, events, shots, rms_db):
     fig.savefig(path_png, dpi=90, facecolor=fig.get_facecolor())
 
 
-def main(path, name=None):
+def main(path, name=None, crop=None):
     name = name or os.path.splitext(os.path.basename(path))[0]
     outdir = os.path.join(PROJ, "work", "style_analysis", name)
     os.makedirs(outdir, exist_ok=True)
     fps, dur, w, h = probe(path)
-    luma, sat, dpix, dhist, mot, tiny, thumbs, tmax = first_pass(path, fps)
+    luma, sat, dpix, dhist, mot, tiny, thumbs, tmax = first_pass(path, fps, crop)
     n = len(luma)
     events = detect(luma, dpix, dhist, tiny, tmax, mot, fps)
     shots = shots_from(events, n, fps)
@@ -384,6 +402,7 @@ def main(path, name=None):
         per_min.append(sum(1 for c in cut_times if m0 * 60 <= c < (m0 + 1) * 60))
     summary = {
         "file": os.path.basename(path), "fps": round(fps, 3), "duration_s": round(n / fps, 2), "source_size": [w, h],
+        "crop": list(crop) if crop else None, "offset_s": SEG_SS,
         "shots": len(shots), "asl_s": round(float(lens.mean()), 2) if len(lens) else None,
         "median_shot_s": round(float(np.median(lens)), 2) if len(lens) else None,
         "shot_len_percentiles_s": {p: round(float(np.percentile(lens, p)), 2) for p in (10, 25, 50, 75, 90)} if len(lens) else {},
@@ -395,7 +414,8 @@ def main(path, name=None):
         "brightness_mean": round(float(luma.mean()), 3), "saturation_mean": round(float(sat.mean()), 3),
         "audio": aud,
         "events": events[:2000],
-        "shots_detail": [{"i": i + 1, "start": round(a / fps, 3), "len": round((b - a) / fps, 3), **m}
+        "shots_detail": [{"i": i + 1, "start": round(a / fps, 3), "start_abs": round(a / fps + SEG_SS, 3),
+                          "len": round((b - a) / fps, 3), **m}
                          for i, ((a, b), m) in enumerate(zip(shots, motions))][:3000],
     }
     json.dump(summary, open(os.path.join(outdir, "analysis.json"), "w"), indent=1)
@@ -410,4 +430,14 @@ def main(path, name=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
+    # usage: style_analysis.py VIDEO [NAME] [--crop=x0,y0,x1,y1]   (crop in fractions of the frame)
+    args = [a for a in sys.argv[1:] if not a.startswith("--crop=")]
+    crops = [a for a in sys.argv[1:] if a.startswith("--crop=")]
+    for a in sys.argv[1:]:
+        if a.startswith("--ss="):
+            SEG_SS = float(a.split("=", 1)[1])
+        if a.startswith("--t="):
+            SEG_T = float(a.split("=", 1)[1])
+    args = [a for a in args if not a.startswith(("--ss=", "--t="))]
+    crop = tuple(float(v) for v in crops[0].split("=", 1)[1].split(",")) if crops else None
+    main(args[0], args[1] if len(args) > 1 else None, crop)

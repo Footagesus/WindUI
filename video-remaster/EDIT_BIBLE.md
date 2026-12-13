@@ -1,13 +1,35 @@
 # Edit bible: the chick film remaster
 
 The rules every cut, line, sound and frame follows. Built from `research/01`
-(titles and thumbnails), `research/02` (life and death on screen) and `research/03`
-(Visual Venture and fresh effects), plus the user's own decisions in this chat.
+(titles and thumbnails), `research/02` (life and death on screen), `research/03`
+(Visual Venture and fresh effects) and `research/04` (how Visual Venture and the BBC
+Natural History Unit actually cut, measured on their own files), plus the user's own
+decisions in this chat.
 
-**Status:** the engine is built and tested on stand-in footage, and the music is in and
-measured. The source video and the reference video are not in yet: YouTube refuses this
-cloud server with a bot check. The parts marked **[CONFIRM]** must be checked against
-the real footage.
+**Status (13 Dec):** the source is in, and the first chapter is cut (`film/ch02_chickens/`).
+The parts marked **[CONFIRM]** were written before the footage arrived; §0.1 and the
+chapter's build script supersede them where they differ.
+
+## 0.1 The source (the only footage in this film)
+- **What:** *Dominion* (2018), the makers' 4K master (3840×2160, 25 fps, H.264, 1:59:59),
+  from the link the user gave. The makers release the film under **CC BY 4.0**; the end
+  card of every chapter credits it ("footage from dominion (2018) · dominionmovement.com
+  · cc by 4.0").
+- **Every frame comes from that master.** No stock footage, no other films, no generated
+  or AI-made images, no AI upscaling. Higgsfield is banned outright (the user's rule).
+- **Its own sound:** the film's clean track (no narration, no music) carries the real
+  sound of each place, including the workers' voices on hidden camera. It runs 8.2 ms
+  early against the master (read it at T − 0.0082 s). Aerial and drone shots are digital
+  silence on it; they get synthesised wind instead.
+- **Chapters, in the order they are cut:** egg-laying hens and meat chickens
+  (23:15–41:20) first; the rest of the film chapter by chapter after it.
+- **Burned-in text** (location labels, Dominion's own subtitles, blurred timestamps) is
+  cropped out or framed away, never shown; the workers' words are recaptioned in Inter
+  (§7). Title cards and brand names in the footage are not used.
+- **Measured** (`tools/style_analysis.py`, 23:30–41:10): 353 shots, ASL 3.0 s, median
+  2.28 s (p10 0.97 s, p90 5.52 s); 317 hard cuts, 11 dissolves, 16 dips to black; 37%
+  of the time static, 23% pans or drifts. The cut keeps the film's own pace and its own
+  takes; it does not invent motion the camera did not make.
 
 ---
 
@@ -79,6 +101,10 @@ where the viewer's conscience goes.
 - **Only what the picture shows.** Never narrate an event the footage does not contain
   (research/02 §5.4). If a line claims a cause ("rough handling"), the footage must
   show it.
+- **No invented individual.** Say "a chick" or "one of them", never "she" or "the same
+  chick", unless the footage really shows the same animal. The BBC admits its famous
+  iguana was cut from several animals (research/04 §2.1); in a film about real handling,
+  that would be a false claim.
 
 ### 2.3 Banned
 - **Judgement adjectives:** horrific, cruel, evil, heartbreaking, sad, tragic, shocking,
@@ -97,8 +123,15 @@ where the viewer's conscience goes.
   - silence for 2–4 s before the line;
   - at least 3 s after it.
 - **Never narrate over the worst seconds.** Let the room tone carry them.
-- **Density:** narration fills about 50–60% of the runtime. The rest is picture and
-  sound.
+- **Density, by part** (research/04 §6.1). Overall it stays about 50–60%.
+  | Part | Narration share of runtime | Why |
+  |---|---|---|
+  | Cold open, parts one and two | 70–80% | Visual Venture's information density (it runs ~88%) |
+  | Part three and the worst moment | 20–30%, none over action | The BBC's narration-free action: ~90 s through the snake chase |
+  | Part four | about 50% | |
+- **No accidental dead air.** Visual Venture's median pause is 0.4 s and it almost never
+  leaves 2 s of air (measured, research/04 §1.7). Our old man speaks slower (~110 wpm
+  against their ~190), so every gap longer than a breath must be a chosen one.
 
 ### 2.5 The user's model passage (kept word for word, two grammar fixes)
 > The chicks are huddled together, not knowing where fate will bring them. Their bones
@@ -125,7 +158,7 @@ is the handling and the system, not an animal.
 
 | Beat | Share of runtime | Picture | Grade | Music | Narration |
 |---|---|---|---|---|---|
-| **Cold open** | 0–4% | One chick, alive and whole, in bright colour. The threat only implied. | Life | analogue winter, very low | One line: the dramatic-irony line ("not knowing where fate will bring them") |
+| **Cold open** | 0–4% (30–45 s) | A 3–6 s flash-forward to the line (movement, a hand, the belt; **never harm**), then one chick, alive and whole, in bright colour, held 6–10 s | Life | Room tone first; analogue winter's 11 s pad intro swells under the end of the open and **stops** (the junction, §3.1) | One line: the dramatic-irony line ("not knowing where fate will bring them") |
 | **Title + context line** | 1–2% | Black; title; one calm context line | — | Cut to silence on the title | Context, as on-screen text (§7) |
 | **Part one: the huddle** | to ~25% | The huddle, warmth, first steps. Introduce **one** chick the viewer can follow (one identifiable individual beats a crowd). | Life, at its most beautiful | home; plant its melody for 20–40 s | Sparse: who they are, where they are |
 | Re-hook | ~25% | A first glimpse of the line | Life | Music out for the line | One open question, phrased as a statement |
@@ -139,6 +172,40 @@ is the handling and the system, not an animal.
 
 **Re-hooks:** every 2–3 minutes, close one open question and open a new one
 (research/02 §4.3).
+
+### 3.1 Cutting rhythm (measured on Visual Venture and the BBC, research/04)
+Visual Venture cuts every ~3 s, almost always with a hard cut, and never builds by
+cutting faster. The BBC's snake chase does the opposite of the niche cliché: its shots get
+**longer** toward the climax (average 2.6 s → 2.9 s → 6.2 s by third) and its longest take
+(20.4 s, real time) is the climax itself. This film uses Visual Venture's rhythm for
+information and the BBC's for dread.
+
+| | Cold open, parts one and two | Part three and the worst | Part four |
+|---|---|---|---|
+| Average shot | 3.5–4 s; 6–8 s holds on the chick we follow | 6 → 8 s, lengthening | 5–8 s |
+| Cuts per minute | 13–17 | 6–10 | 8–12 |
+| Music state change | every beat; at least every 1–2 min | one build, then the cut | one every 2–3 min |
+
+- **The longest take of the film sits just before the worst moment:** 12–20 s, uncut,
+  real time, stillness first. The cut away at contact ends it (§0.3). Never stretch it
+  with slow motion.
+- **Hard cuts by default.** Dissolves (at most 10% of transitions) only for time
+  passing, plus the 2–3 shadow dissolves (§5.1). Visual Venture measured 0 dissolves in
+  one clip and 2 in the other.
+- **Cut on the noun.** When the narrator names something the footage shows, the picture
+  changes on the start of that word, or 1–2 frames before it.
+- **Home base.** Return to one chick every 20–40 s in parts one and two (Visual Venture
+  returns to its host every ~21 s). See the guardrail in §2.2.
+- **Action, then reaction.** A look, what is seen, the reaction. Whatever threatens (hands,
+  machine, belt) always enters from the same side of the frame.
+- **No words over action.** Leave 20–40 s narration-free around each near-miss in part
+  two, at least 15 s through the worst moment and its aftermath, and one 30–60 s block in
+  part four.
+- **J-cuts** at every change of place: the next place's sound arrives 0.5–1.5 s before its
+  picture.
+- **The junction** (cold open → title): a swell from the track itself, a hard stop, 0.3–1 s
+  of room tone, then the title and the next cue start together. Visual Venture's cold
+  opens end this way at 38–48 s.
 
 ---
 
@@ -177,7 +244,9 @@ is the handling and the system, not an animal.
 - **Halation:** only on hard highlights, life world only.
 - **Gate weave:** under 0.35 px.
 - **Camera drift:** sub-pixel, under 4% over 10 s, in one float warp. No Ken Burns
-  punch-ins.
+  punch-ins. Visual Venture pushes into nearly every B-roll shot at 3–5% per second
+  (measured); that is the faceless-channel look, and this film deliberately does not
+  copy it.
 - **Output:** 2560×1440, so YouTube serves its better codecs (VP9/AV1).
 
 ---
@@ -192,6 +261,7 @@ is the handling and the system, not an animal.
 | **Shadow dissolve** | Darkness swallows one shot into the next | 2–3× | `trans_in: shadow` |
 | **Living freeze** | Time stops; the grain keeps breathing | 1–2×, aftermath holds | `freeze_tail` |
 | **Hard cut to black + silence** | The world stops | 1–2×, before the worst moment | `black` + `mix.silence` |
+| **Dry line** | The music falls away under one sentence; the voice carries on over room tone; the music comes back on a new phrase | 4–8×: the re-hook, near-misses, the midpoint line, the close | `mix` `"dry"` windows |
 | **Breathing exposure** | The frame breathes with the chick (under 1%) | 1 sequence | `fx.breath` |
 
 ### 5.2 Banned
@@ -211,7 +281,10 @@ These read as editing clichés or as digital failure (research/03 §B1):
 - whooshes or risers on cuts;
 - typewriter text;
 - 3D parallax on stills;
-- anything made with AI.
+- icon explainers, animated websites, article highlights or any UI (Visual Venture's
+  staple; banned by the user);
+- uppercase pop captions of 2–3 words;
+- AI-generated pictures, footage or effects.
 
 ---
 
@@ -249,6 +322,14 @@ and `process/17_music_spectrograms.png`.
   - vary the entry point.
 - **Running time.** There are 12:17 of music in total. For a longer film, extend with
   edits at phrase ends and with silence.
+- **Change the music's state at every beat** (a new cue, a new section, a filter change or
+  a deliberate exit), and at least every 1–2 min in parts one and two. Visual Venture's
+  bed changes texture about every 30 s and never stops; ours changes less often, and room
+  tone is the bed when the music is out.
+- **Dry lines** (§5.1): the music cuts out in 60 ms under one key sentence and returns
+  over 0.4 s on a phrase start. Visual Venture does this about once every 4–5 min,
+  clustered in the open and the close, and the voice keeps going through every one
+  (measured, research/04 §1.8 and A.5).
 - **Silence windows:**
   - the worst moment;
   - the title hit;
@@ -361,17 +442,27 @@ YouTube's red line includes any harm caused by humans (research/01 §4.7).
   - loudness is measured, not guessed.
 - **QA, story:** every narration line matches its shot, and every packaging promise is
   delivered within the first minute.
+- **QA, the mute test and the listen test:** watch the cut with the sound off; it should
+  still make sense ("good bones", the editor of Netflix's *The Dinosaurs*). Then listen
+  with the picture off, to judge the soundtrack's arc on its own.
+- **Before cutting:** measure the source's own shot inventory with
+  `tools/style_analysis.py`. The rhythm in §3.1 needs roughly 250–350 usable shots for a
+  25–30 min film.
 - **Process deliverables** go to `process/` as numbered stills and short clips.
 
 ---
 
 ## 11. Open items
-- **Media access.** The music is in (from SoundCloud). The source video and the reference
-  video still are not: YouTube asks this cloud server to "confirm you're not a bot".
-  Every remaining [CONFIRM] waits on the source video.
-- **The reference video (`iiAsq09K2Ns`)** could not be identified from search alone
-  (research/03 §A7). Once it is here, measure its average shot length, brightness curve,
-  loudness and silences with the commands in research/03 §A8, and calibrate against those
-  numbers.
-- **Full narration:** to be written in the user's voice, scene by scene, after the source
-  is analysed.
+- **Media access.** Solved for the source: the user gave the Dominion master (§0.1), so
+  no YouTube download is needed. The YouTube helper prompts in earlier commits are
+  obsolete. YouTube still refuses this server, so the reference video's picture and the
+  official copies of horizons and analogue winter remain out of reach.
+- **The reference video (`iiAsq09K2Ns`)** is Visual Venture's "Horrible Internet Crimes
+  with INSANE Twists" (29 Oct 2025, 1:42:05). Its picture is still out of reach. Its
+  soundtrack is probably the podcast episode "Internet's Most DISTURBING Crimes Ever
+  Committed" (1:41:44), which was measured (research/04 §1.11). Two official Visual
+  Venture recuts were measured for picture. Once the video itself is here, run
+  `tools/style_analysis.py` on it and check §3.1 against it.
+- **Full narration:** written for the chickens chapter
+  (`film/ch02_chickens/narration.json`), every fact checked against the film's own
+  subtitles. The other chapters follow, in the same voice.

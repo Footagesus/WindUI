@@ -9,9 +9,17 @@ mix spec (JSON)
   "sfx":   [{"gen":"wind","args":{"seconds":40,"intensity":0.4},"at":0,"gain_db":-4},
             {"gen":"impact","at":118.2},{"file":"work/sfx_library/x.wav","at":5}],
   "silence": [[402.0, 405.5]],         # hard music mute windows (the moment of death)
+  "dry": [[61.2, 64.8]],                # dry lines: music out in 60 ms under one sentence, back over 0.4 s
   "music_ref_lufs": -20.0,              # every cue is level-matched to this first ("norm": false skips)
-  "smother": [{"start": 131.5, "ramp": 2.0, "end": 141.0, "ramp_out": 3.0, "cutoff": 450}]
-}                                       # music + sfx dull to a low-passed copy (the voice stays clear)
+  "smother": [{"start": 131.5, "ramp": 2.0, "end": 141.0, "ramp_out": 3.0, "cutoff": 450}],
+                                        # music + sfx + nat dull to a low-passed copy (the voice stays clear)
+  "nat":   [{"file":"work/ch02/clean.wav","src_in":31.2,"at":40.0,"dur":3.1,"gain_db":0,
+             "lead":0.3, "tail":0.0, "fade":0.015, "eq":"voice"}],
+                                        # the footage's own sound, one piece per shot (partial reads, so
+                                        # a two-hour file is never decoded whole); lead = J-cut
+  "nat_duck_db": 6.0,                   # natural sound dips this much under the narration
+  "roomtone": {"level_db": -60.0}       # a continuous synthesised bed: no silence is ever digitally dead
+}
 Ducking: music gain follows the narration envelope (sidechain-style, smooth),
 plus a small presence dip (2-4 kHz) in the music while the voice speaks.
 Master: sum -> gentle glue compression -> true-peak limiter -> -14 LUFS.
@@ -45,6 +53,21 @@ def load_audio(path, sr=SR):
     return x if x.ndim == 2 else np.stack([x, x], 1)
 
 
+def read_part(path, t0, t1, sr=SR):
+    """Read [t0, t1) seconds of a long WAV without decoding the rest (zeros outside the file)."""
+    info = sf.info(path)
+    if info.samplerate != sr:
+        raise ValueError(f"{path}: {info.samplerate} Hz, expected {sr}")
+    a, b = int(round(t0 * sr)), int(round(t1 * sr))
+    x, _ = sf.read(path, start=max(0, a), stop=max(0, min(b, info.frames)), dtype="float64", always_2d=True)
+    if x.shape[1] == 1:
+        x = np.repeat(x, 2, 1)
+    x = x[:, :2]
+    pre = min(max(0, -a), b - a)
+    post = max(0, (b - a) - pre - len(x))
+    return np.pad(x, ((pre, post), (0, 0)))[: b - a]
+
+
 def fade(x, fi, fo, sr=SR):
     n = len(x)
     if fi > 0:
@@ -76,8 +99,15 @@ def vo_envelope(vo, sr=SR, attack=0.18, release=0.85, floor_db=-48.0):
 def true_peak_limit(x, ceiling_db=-1.0, sr=SR, release=0.08):
     """4x-oversampled peak detection with look-ahead gain smoothing."""
     from scipy import signal
-    up = signal.resample_poly(x, 4, 1, axis=0)
-    pk = np.abs(up).max(1).reshape(-1, 4).max(1)[: len(x)]
+    n = len(x)
+    pk = np.empty(n)
+    blk, pad = 10 * sr, 256        # oversample in 10 s blocks (overlapped), not the whole film at once
+    for i in range(0, n, blk):
+        a, b = max(0, i - pad), min(n, i + blk + pad)
+        up = signal.resample_poly(x[a:b], 4, 1, axis=0)
+        p = np.abs(up).max(1).reshape(-1, 4).max(1)
+        m = min(blk, n - i)
+        pk[i:i + m] = p[i - a:i - a + m]
     ceil = dsp.db_to_lin(ceiling_db)
     need = np.minimum(1.0, ceil / np.maximum(pk, 1e-9))
     la = int(0.005 * sr)  # 5 ms look-ahead: minimum over the window ahead
@@ -91,11 +121,25 @@ def true_peak_limit(x, ceiling_db=-1.0, sr=SR, release=0.08):
     return x * out[:, None]
 
 
+def dry_gain(n, t0, t1, out_s=0.06, in_s=0.4, floor=0.0, sr=SR):
+    """Gain curve for a dry line (research/04 E1): a raised-cosine drop over out_s at t0,
+    the floor until t1, then a raised-cosine return over in_s. The voice bus is untouched."""
+    g = np.ones(n)
+    a, b = int(t0 * sr), int(t1 * sr)
+    fo, fi = max(1, int(out_s * sr)), max(1, int(in_s * sr))
+    seg = g[a:a + fo]
+    seg[:] = np.minimum(seg, floor + (1 - floor) * 0.5 * (1 + np.cos(np.linspace(0, np.pi, len(seg)))))
+    g[a + fo:b] = np.minimum(g[a + fo:b], floor)
+    seg = g[b:b + fi]
+    seg[:] = np.minimum(seg, floor + (1 - floor) * 0.5 * (1 - np.cos(np.linspace(0, np.pi, len(seg)))))
+    return g
+
+
 def render_mix(spec_path, out_wav, target_lufs=-14.0):
     with open(spec_path) as f:
         spec = json.load(f)
     N = int(spec["duration"] * SR) + SR
-    vo_bus = np.zeros((N, 2)); mus_bus = np.zeros((N, 2)); fx_bus = np.zeros((N, 2))
+    vo_bus = np.zeros((N, 2)); mus_bus = np.zeros((N, 2)); fx_bus = np.zeros((N, 2)); nat_bus = np.zeros((N, 2))
     P = lambda p: p if os.path.isabs(p) else os.path.join(PROJ, p)  # noqa: E731
 
     for v in spec.get("vo", []):
@@ -138,6 +182,20 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         x = fade(x * dsp.db_to_lin(s.get("gain_db", 0)), s.get("fade_in", 0), s.get("fade_out", 0))
         sfx.place(fx_bus, x, s["at"])
 
+    for s_ in spec.get("nat", []):
+        x = read_part(P(s_["file"]), s_["src_in"] - s_.get("lead", 0.0), s_["src_in"] + s_["dur"] + s_.get("tail", 0.0))
+        if s_.get("eq") == "voice":   # hidden-camera speech: clear the mud, lift the consonants
+            x = np.stack([dsp.eq(dsp.eq(dsp.eq(x[:, ch], "highpass", 110.0, SR, q=0.7), "peak", 2800.0, SR, q=0.9,
+                                        gain_db=4.0), "lowpass", 9500.0, SR, q=0.7) for ch in range(2)], 1)
+        fd = s_.get("fade", 0.015)
+        x = fade(x * dsp.db_to_lin(s_.get("gain_db", 0)), max(fd, s_.get("lead", 0.0)), max(fd, s_.get("tail", 0.0)))
+        sfx.place(nat_bus, x, s_["at"] - s_.get("lead", 0.0))
+    nat_bus *= dsp.db_to_lin(-spec.get("nat_duck_db", 6.0) * env)[:, None]
+    if spec.get("roomtone"):
+        rt = dsp.room_tone(N / SR, level_db=spec["roomtone"].get("level_db", -60.0), seed=spec["roomtone"].get("seed", 3))
+        rt2 = dsp.room_tone(N / SR, level_db=spec["roomtone"].get("level_db", -60.0), seed=spec["roomtone"].get("seed", 3) + 11)
+        fx_bus += np.stack([rt[:N], rt2[:N]], 1)
+
     for a, b in spec.get("silence", []):  # hard mutes, with 40 ms ramps (no clicks)
         i, j = int(a * SR), int(b * SR)
         r = int(0.04 * SR)
@@ -146,6 +204,11 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         g[max(0, i - r):i] = np.linspace(1, 0, i - max(0, i - r))
         g[j:j + r] = np.linspace(0, 1, min(r, N - j))
         mus_bus *= g[:, None]
+
+    for d in spec.get("dry", []):  # dry lines: the music falls away, the voice carries on over room tone
+        if isinstance(d, (list, tuple)):
+            d = {"start": d[0], "end": d[1]}
+        mus_bus *= dry_gain(N, d["start"], d["end"], d.get("out", 0.06), d.get("in", 0.4), d.get("floor", 0.0))[:, None]
 
     for sm in spec.get("smother", []):  # hearing fades with sight: music + sfx only
         cut = sm.get("cutoff", 450.0)
@@ -159,15 +222,15 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         if j < N:
             k = min(N, j + ro)
             w[j:k] = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k - j))
-        for bus in (mus_bus, fx_bus):
+        for bus in (mus_bus, fx_bus, nat_bus):
             low = np.stack([dsp.eq(dsp.eq(bus[:, ch], "lowpass", cut, SR, q=0.6), "lowpass", cut, SR, q=0.6)
                             for ch in range(2)], 1)
             bus[:] = bus * (1 - w[:, None]) + low * w[:, None]
 
-    for name, bus in (("vo", vo_bus), ("music", mus_bus), ("sfx", fx_bus)):
+    for name, bus in (("vo", vo_bus), ("music", mus_bus), ("sfx", fx_bus), ("nat", nat_bus)):
         if not np.isfinite(bus).all():
             raise ValueError(f"non-finite samples on the {name} bus")
-    mix = vo_bus + mus_bus + fx_bus
+    mix = vo_bus + mus_bus + fx_bus + nat_bus
     # glue: very gentle bus compression on the mono sum's level
     lvl = np.abs(mix).mean(1)
     comp_in = dsp.compress(lvl / (np.max(lvl) + 1e-9) * 0.5, SR, threshold_db=-18, ratio=1.6, attack_ms=30,
@@ -186,7 +249,7 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
             break
         gain_db += target_lufs - final
     sf.write(out_wav, mix.astype(np.float32), SR, subtype="PCM_24")
-    stems = {"vo": vo_bus, "music": mus_bus, "sfx": fx_bus}
+    stems = {"vo": vo_bus, "music": mus_bus, "sfx": fx_bus, "nat": nat_bus}
     return {"lufs": round(final, 2), "peak_dbfs": round(20 * np.log10(np.abs(mix).max() + 1e-12), 2)}, stems
 
 
