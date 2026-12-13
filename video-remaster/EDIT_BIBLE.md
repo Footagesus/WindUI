@@ -4,9 +4,10 @@ The rules every cut, line, sound and frame follows. Built from `research/01`
 (titles and thumbnails), `research/02` (life and death on screen) and `research/03`
 (Visual Venture and fresh effects), plus the user's own decisions in this chat.
 
-**Status:** the engine is built and tested on stand-in footage. The source video, the
-reference video and the music are not in the project yet (YouTube is blocked from this
-container). The parts marked **[CONFIRM]** must be checked against the real media.
+**Status:** the engine is built and tested on stand-in footage, and the music is in and
+measured. The source video and the reference video are not in yet: YouTube refuses this
+cloud server with a bot check. The parts marked **[CONFIRM]** must be checked against
+the real footage.
 
 ---
 
@@ -216,32 +217,44 @@ These read as editing clichés or as digital failure (research/03 §B1):
 
 ## 6. Sound
 
-### 6.1 Music: only the user's tracks
-**Provisional map [CONFIRM by listening].** The tracks are not in the project yet. Each
-one is placed by its title; once the audio is here, each gets its job from analysis (how
-much melody, how dense, how bright) and by ear.
+### 6.1 Music: only the user's tracks (measured, 13 Dec)
+**Where the files came from:**
+- **bipolar, home, in the bleak midwinter, fever dream:** official uploads on diedlonely's
+  SoundCloud.
+- **horizons** (diedlonely & théos) and **analogue winter:** only fan re-uploads of the
+  originals could be found. horizons is at 97 kb/s. Replace both with official copies
+  when YouTube is reachable.
 
-| Track | Job (provisional) | Where |
-|---|---|---|
-| analogue winter | Dread bed / the cold | Cold open, under the title |
-| home (diedlonely) | Innocence; plants the motif | Part one: the huddle |
-| bipolar (diedlonely) | Unease, escalation | Part two: the line |
-| fever dream (diedlonely) | The worst: disorientation | Part three; cut 2–4 s before the worst moment |
-| in the bleak midwinter (diedlonely) | Grief | After the aftermath hold; part four |
-| horizons (diedlonely) | What remains; the final image | The close and the end card |
+**How they were measured:** `tools/music_analysis.py` writes `work/music_analysis.json`.
+The charts are `process/16_music_analysis.png` (energy over time and clean cut points)
+and `process/17_music_spectrograms.png`.
+
+| Track | Length | What the measurements show | Job | Where it goes | Cue points |
+|---|---|---|---|---|---|
+| analogue winter | 1:45 | The darkest sound: nothing above ~2 kHz. An 11 s pad intro, then deep sustained bass notes. No drums. Very steady (LRA 3). | The cold; dread bed | Cold open; the bass entrance lands on the title | intro 0:00–0:11 · bass enters 0:11 · ends 1:36 |
+| home | 1:10 | The brightest track (harmonics up to 4–6 kHz). The clearest major key. Calm, steady, sparse. | Innocence, warmth: the life world | Part one: the huddle | break at 0:56 = music out for the re-hook |
+| bipolar | 2:13 | A slow 30 s build from near silence, a repeating bass figure, the widest stereo, very dynamic (LRA 14), a 25 s drone tail | Unease, escalation | Part two: the line | build 0:00–0:30 · drone tail 1:46–2:12 under the midpoint drain |
+| fever dream | 2:30 | The only minor-key track; less bass, more mid-range. Three stages: sparse notes, then bass from 0:31, then a high layer from 0:58. Decays from 2:00. | The worst; disorientation | Part three | climbs at 0:31 and 0:58 · **cut 2–4 s before the worst moment** |
+| in the bleak midwinter | 1:36 | The hymn melody, steady and rhythmic. The bass drops out at 1:20 and the ending is fragile. | Grief | After the aftermath hold; part four | first entry on the bass-less ending (1:20), the full track later |
+| horizons | 3:03 | The slowest (~63 bpm) and loudest. A 30 s fade-in, a long wide plateau, a 30 s fade-out. | What remains; the final image | The close and the end card | fade-in 0:00–0:30 · tail 2:30–3:00 over the end card |
 
 **Rules**
+- **Level matching first.** The tracks are 11.5 LU apart (analogue winter −11.9 LUFS,
+  fever dream −23.4 LUFS). Every cue is normalised to one reference before ducking.
 - **Under the voice:** ducked about 10 dB, with a 3 kHz pocket so the words stay clear
   (`tools/mix.py`).
 - **Cuts and endings:**
   - cut at phrase ends or into silence, never mid-swell;
   - never loop a track audibly;
   - vary the entry point.
+- **Running time.** There are 12:17 of music in total. For a longer film, extend with
+  edits at phrase ends and with silence.
 - **Silence windows:**
   - the worst moment;
   - the title hit;
   - before the closing line.
-- **The loudest music belongs to meaning** (the final reprise), not to the worst moment.
+- **The loudest music belongs to meaning** (horizons at the close), not to the worst
+  moment.
 
 ### 6.2 Sound design (all synthesised in `tools/sfx.py`; no downloaded effects)
 - Continuous room tone under everything. There is never digital silence.
@@ -287,6 +300,9 @@ much melody, how dense, how bright) and by ear.
   the user should expect limited ads, and possibly an age restriction.
 - **Chapters may be switched off** on age-restricted videos. The structure works without
   them.
+- **Music rights.** All six tracks are "all rights reserved". Credit diedlonely (and
+  théos for horizons) in the description. Content ID may still claim the video's
+  revenue for the artist; asking the artist first is the safe route.
 - **Packaging words:**
   - fine: dark, brutal, tragic, "never stood a chance";
   - avoid: gore, graphic, 18+, uncensored, sickening, disgusting.
@@ -350,8 +366,9 @@ YouTube's red line includes any harm caused by humans (research/01 §4.7).
 ---
 
 ## 11. Open items
-- **Media access.** This container cannot reach YouTube, so it cannot get the source
-  video, the reference video or the six tracks. Every [CONFIRM] waits on this.
+- **Media access.** The music is in (from SoundCloud). The source video and the reference
+  video still are not: YouTube asks this cloud server to "confirm you're not a bot".
+  Every remaining [CONFIRM] waits on the source video.
 - **The reference video (`iiAsq09K2Ns`)** could not be identified from search alone
   (research/03 §A7). Once it is here, measure its average shot length, brightness curve,
   loudness and silences with the commands in research/03 §A8, and calibrate against those

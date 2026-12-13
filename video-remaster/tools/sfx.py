@@ -45,7 +45,8 @@ def wind(seconds, intensity=0.5, seed=1, level_db=-30.0):
     out = []
     for ch in range(2):
         x = dsp.pink_noise(n, seed + ch * 17)
-        gust = 0.5 + 0.5 * _smooth_random(n, 0.18 + 0.1 * intensity, seed + 3 + ch)
+        # Catmull-Rom can overshoot [-1, 1] slightly; clamp so powers stay real
+        gust = np.clip(0.5 + 0.5 * _smooth_random(n, 0.18 + 0.1 * intensity, seed + 3 + ch), 0.0, 1.0)
         # time-varying band: process in overlapping blocks with different centres
         blk = SR // 4
         y = np.zeros(n)

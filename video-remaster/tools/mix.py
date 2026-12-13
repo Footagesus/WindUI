@@ -8,8 +8,10 @@ mix spec (JSON)
              "fade_in":4.0,"fade_out":6.0,"gain_db":-3, "duck_db":10}],
   "sfx":   [{"gen":"wind","args":{"seconds":40,"intensity":0.4},"at":0,"gain_db":-4},
             {"gen":"impact","at":118.2},{"file":"work/sfx_library/x.wav","at":5}],
-  "silence": [[402.0, 405.5]]          # hard music mute windows (the moment of death)
-}
+  "silence": [[402.0, 405.5]],         # hard music mute windows (the moment of death)
+  "music_ref_lufs": -20.0,              # every cue is level-matched to this first ("norm": false skips)
+  "smother": [{"start": 131.5, "ramp": 2.0, "end": 141.0, "ramp_out": 3.0, "cutoff": 450}]
+}                                       # music + sfx dull to a low-passed copy (the voice stays clear)
 Ducking: music gain follows the narration envelope (sidechain-style, smooth),
 plus a small presence dip (2-4 kHz) in the music while the voice speaks.
 Master: sum -> gentle glue compression -> true-peak limiter -> -14 LUFS.
@@ -100,12 +102,22 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         x = load_audio(P(v["file"])) * dsp.db_to_lin(v.get("gain_db", 0))
         sfx.place(vo_bus, x, v["at"])
 
+    import pyloudnorm as pyln
+    meter = pyln.Meter(SR)
+    ref = spec.get("music_ref_lufs", -20.0)
     env = vo_envelope(vo_bus)
     for c in spec.get("music", []):
-        x = load_audio(P(c["file"]))
+        full = load_audio(P(c["file"]))
         a = int(c.get("src_in", 0) * SR)
-        b = a + int(c["dur"] * SR) if "dur" in c else len(x)
-        x = fade(x[a:b].copy(), c.get("fade_in", 2.0), c.get("fade_out", 3.0))
+        b = a + int(c["dur"] * SR) if "dur" in c else len(full)
+        x = full[a:b].copy()
+        if ref is not None and c.get("norm", True):
+            # level-match on the track's own body (the whole file), so a cue taken
+            # from a quiet intro stays quiet relative to its loud plateau
+            body = meter.integrated_loudness(full)
+            if np.isfinite(body):
+                x *= dsp.db_to_lin(ref - body)
+        x = fade(x, c.get("fade_in", 2.0), c.get("fade_out", 3.0))
         x *= dsp.db_to_lin(c.get("gain_db", 0))
         at = int(c["at"] * SR)
         seg_env = env[at: at + len(x)]
@@ -135,6 +147,26 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         g[j:j + r] = np.linspace(0, 1, min(r, N - j))
         mus_bus *= g[:, None]
 
+    for sm in spec.get("smother", []):  # hearing fades with sight: music + sfx only
+        cut = sm.get("cutoff", 450.0)
+        w = np.zeros(N)
+        i = int(sm["start"] * SR)
+        r = max(1, int(sm.get("ramp", 1.5) * SR))
+        j = int(sm["end"] * SR) if sm.get("end") is not None else N
+        ro = max(1, int(sm.get("ramp_out", 2.0) * SR))
+        w[i:j] = 1.0
+        w[i:min(N, i + r)] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, min(N, i + r) - i))
+        if j < N:
+            k = min(N, j + ro)
+            w[j:k] = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k - j))
+        for bus in (mus_bus, fx_bus):
+            low = np.stack([dsp.eq(dsp.eq(bus[:, ch], "lowpass", cut, SR, q=0.6), "lowpass", cut, SR, q=0.6)
+                            for ch in range(2)], 1)
+            bus[:] = bus * (1 - w[:, None]) + low * w[:, None]
+
+    for name, bus in (("vo", vo_bus), ("music", mus_bus), ("sfx", fx_bus)):
+        if not np.isfinite(bus).all():
+            raise ValueError(f"non-finite samples on the {name} bus")
     mix = vo_bus + mus_bus + fx_bus
     # glue: very gentle bus compression on the mono sum's level
     lvl = np.abs(mix).mean(1)
@@ -145,8 +177,6 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
     mix *= g[:, None]
     mix = mix[: int(spec["duration"] * SR)]
     # loudness to target, then true-peak ceiling
-    import pyloudnorm as pyln
-    meter = pyln.Meter(SR)
     pre = mix.copy()
     gain_db = target_lufs - meter.integrated_loudness(pre)
     for _ in range(4):  # normalise -> limit -> re-measure, until within 0.1 LU
