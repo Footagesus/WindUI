@@ -93,11 +93,17 @@ def transcribe(path):
     return out["text"].strip()
 
 
-def score(expected, got):
+def score(expected, got, free=()):
+    """Word error rate of `got` against `expected`. Words in `free` are invented names
+    (e.g. 'bloxd') that ASR can't spell: a replacement of only such words by up to
+    two heard words per name is not counted as an error."""
     a, b = norm(expected), norm(got)
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     edits, diffs = 0, []
+    free = {w.lower() for w in free}
     for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "replace" and free and all(w in free for w in a[i1:i2]) and (j2 - j1) <= 2 * (i2 - i1):
+            continue
         if op != "equal":
             edits += max(i2 - i1, j2 - j1)
             diffs.append(f"{op}: {' '.join(a[i1:i2])!r} -> {' '.join(b[j1:j2])!r}")

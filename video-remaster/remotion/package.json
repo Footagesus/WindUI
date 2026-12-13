@@ -1,0 +1,27 @@
+{
+  "name": "bloxd-doc",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "still": "remotion still",
+    "render": "remotion render"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "@remotion/three": "^4.0.549",
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "opentype.js": "^1.3.4",
+    "postprocessing": "^6.39.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2"
+  }
+}

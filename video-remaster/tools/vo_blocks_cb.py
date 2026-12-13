@@ -4,6 +4,7 @@ block, every line checked by speech recognition and re-taken if a word is wrong.
 usage (TTS venv):
   work/venv_tts/bin/python tools/vo_blocks_cb.py film/ch02_chickens/narration.json work/ch02/vo_cb \
       --ref work/voice_v2/ref_elder.wav [--pause-scale 0.8] [--tries 4] [block_id ...]
+      [--exag 0.35 --cfg 0.4 --temp 0.7] [--free bloxd,noa]  (voice style; invented words ASR may mishear)
 
 Same outputs as tools/vo_blocks.py: <out>/<id>.wav (48 kHz, -16 LUFS) and <out>/timings.json
   {id: {"file": ..., "dur": s, "lines": [{"text", "start", "end"}, ...]}}
@@ -38,13 +39,17 @@ def take(model, text, ref, seed, exaggeration=0.35, cfg=0.4, temperature=0.7):
     return dsp.resample(y, model.sr, dsp.SR)
 
 
+STYLE = {}   # exaggeration / cfg / temperature overrides from the command line
+FREE = ()    # invented words the ASR check may mishear
+
+
 def best_take(model, text, ref, seed, tries=4, tmp="work/_vo_take.wav"):
     best = None
     for k in range(tries):
-        y = take(model, text, ref, seed + 101 * k)
+        y = take(model, text, ref, seed + 101 * k, **STYLE)
         sf.write(tmp, y.astype(np.float32), dsp.SR)
         heard = asr_check.transcribe(tmp)
-        wer, diffs = asr_check.score(text, heard)
+        wer, diffs = asr_check.score(text, heard, FREE)
         dur_ok = len(y) / dsp.SR < 0.75 * len(text) / 7.0 + 2.5      # catches run-on babble at the end
         if best is None or (wer, not dur_ok) < (best[1], not best[3]):
             best = (y, wer, diffs, dur_ok, k)
@@ -59,7 +64,13 @@ def main():
     ref = args[args.index("--ref") + 1]
     ps = float(args[args.index("--pause-scale") + 1]) if "--pause-scale" in args else 0.8
     tries = int(args[args.index("--tries") + 1]) if "--tries" in args else 4
-    skip = {i for i, a in enumerate(args) if a in ("--ref", "--pause-scale", "--tries")}
+    global FREE
+    for flag, key in (("--exag", "exaggeration"), ("--cfg", "cfg"), ("--temp", "temperature")):
+        if flag in args:
+            STYLE[key] = float(args[args.index(flag) + 1])
+    if "--free" in args:
+        FREE = tuple(args[args.index("--free") + 1].split(","))
+    skip = {i for i, a in enumerate(args) if a in ("--ref", "--pause-scale", "--tries", "--exag", "--cfg", "--temp", "--free")}
     skip |= {i + 1 for i in skip}
     only = {a for i, a in enumerate(args[2:], 2) if i not in skip} or None
     spec = json.load(open(spec_path))

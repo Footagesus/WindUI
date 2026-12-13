@@ -17,3 +17,9 @@ output/
 *.cube
 __pycache__/
 *.pyc
+
+# Remotion project: dependencies, copied media and renders stay out of git
+remotion/node_modules/
+remotion/public/
+remotion/out/
+remotion/.remotion/

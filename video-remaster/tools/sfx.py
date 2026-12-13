@@ -448,6 +448,84 @@ def swish(dur=0.28, level_db=-26.0, seed=151, direction=1):
     return whoosh(dur, level_db, seed, direction, bright=0.9, peak=0.45)
 
 
+def click(level_db=-20.0, seed=161):
+    """Mouse click: press and release transients ~70 ms apart, small plastic body."""
+    r = np.random.default_rng(seed)
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for at, g, band in ((0.0, 1.0, 4200.0), (0.068 + r.uniform(-0.01, 0.01), 0.55, 5200.0)):
+        a = int(at * SR)
+        tt = t[: n - a]
+        tr = dsp.eq(r.standard_normal(n - a), "bandpass", band, SR, q=1.4) * np.exp(-tt / 0.0016)
+        body = np.sin(2 * np.pi * 1350.0 * tt) * np.exp(-tt / 0.004) * 0.45
+        y[a:] += (tr + body) * g
+    y = dsp.convolve(y, dsp.room_ir(SR, rt60=0.18, size=0.4, seed=seed), wet_db=-20.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.02)
+
+
+def key(level_db=-24.0, seed=171, space=False):
+    """One keyboard key: click transient + short plastic 'thock'."""
+    r = np.random.default_rng(seed)
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    f = r.uniform(380.0, 620.0) * (0.7 if space else 1.0)
+    tr = dsp.eq(r.standard_normal(n), "bandpass", r.uniform(2800.0, 4200.0), SR, q=1.1) * np.exp(-t / 0.0022)
+    thock = np.sin(2 * np.pi * f * t) * np.exp(-t / (0.018 if space else 0.010)) * 0.7
+    bott = dsp.eq(r.standard_normal(n), "bandpass", 1100.0, SR, q=1.6) * np.exp(-t / 0.008) * 0.35
+    y = tr + thock + bott
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.015)
+
+
+def typing(text, cps=11.0, level_db=-24.0, seed=181):
+    """Keystrokes for `text` at about cps characters a second, human-uneven."""
+    r = np.random.default_rng(seed)
+    times, tt = [], 0.0
+    for ch in text:
+        times.append((tt, ch == " "))
+        tt += max(0.035, r.normal(1.0 / cps, 0.35 / cps))
+    y = np.zeros((int((tt + 0.2) * SR), 2))
+    for k, (at, sp) in enumerate(times):
+        place(y, key(level_db + r.uniform(-3, 1.5), seed + 7 * k, sp), at)
+    return y
+
+
+def paper(dur=0.5, level_db=-22.0, seed=191):
+    """Photo card flapping through air then settling: fluttered noise band."""
+    r = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    flutter = 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * (14.0 + 10.0 * t / dur) * t + r.uniform(0, 6)))
+    env = np.minimum(1.0, t / 0.05) * np.exp(-t / (dur * 0.5))
+    out = []
+    for ch in range(2):
+        x = dsp.pink_noise(n, seed + ch)
+        x = dsp.eq(x, "bandpass", 1800.0, SR, q=0.6) + 0.4 * dsp.eq(x, "highpass", 5000.0, SR)
+        out.append(x / (np.std(x) + 1e-9) * env * flutter)
+    return _fade_edges(_norm(_stereo(out[0], out[1], 0.6), level_db), 0.003, 0.05)
+
+
+def pin(level_db=-24.0, seed=201):
+    """Push-pin into a board: tiny tick + muffled thunk."""
+    r = np.random.default_rng(seed)
+    n = int(0.2 * SR)
+    t = np.arange(n) / SR
+    tk = dsp.eq(r.standard_normal(n), "bandpass", 3600.0, SR, q=2.0) * np.exp(-t / 0.002)
+    th = np.sin(2 * np.pi * 210.0 * t) * np.exp(-t / 0.02) * 0.8
+    y = dsp.convolve(tk + th, dsp.room_ir(SR, rt60=0.25, size=0.5, seed=seed), wet_db=-18.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.03)
+
+
+def pop(level_db=-22.0, seed=211, f0=900.0, f1=320.0):
+    """UI pop for a badge or label appearing: quick falling sine blip."""
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    f = f1 + (f0 - f1) * np.exp(-t / 0.02)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.035) * (1 - np.exp(-t / 0.002))
+    y = dsp.convolve(y, dsp.room_ir(SR, rt60=0.3, size=0.5, seed=seed), wet_db=-16.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.03)
+
+
 def place(track, clip, at_s):
     """Mix `clip` (n,2) into `track` (N,2) at time at_s (in place)."""
     a = int(at_s * SR)
