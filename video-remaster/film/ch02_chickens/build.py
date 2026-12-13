@@ -31,7 +31,14 @@ CLEAN = "work/ch02/clean_1395.wav"      # the film's no-narration, no-music trac
 CLEAN_T0 = 1395.0
 CLEAN_LAG = 0.0082                       # that track runs 8.2 ms early against the master
 ANALYSIS = os.path.join(PROJ, "work/style_analysis/dominion_ch_chickens/analysis.json")
+VO_DIR = os.environ.get("VO_DIR", "work/ch02/vo_cb")     # Chatterbox narration (Dec 13, after feedback)
 VO = json.load(open(os.path.join(PROJ, "work/ch02/vo/timings.json")))
+for _k, _b in VO.items():
+    _b["file"] = f"work/ch02/vo/{_k}.wav"
+_new = os.path.join(PROJ, VO_DIR, "timings.json")
+if os.path.exists(_new):                                   # blocks not rendered yet keep the old take
+    for _k, _b in json.load(open(_new)).items():
+        VO[_k] = {**_b, "file": f"{VO_DIR}/{_k}.wav"}
 SHOTS = {s["i"]: (s["start_abs"], s["len"], s["kind"]) for s in json.load(open(ANALYSIS))["shots_detail"]}
 
 MUSIC = {
@@ -72,7 +79,7 @@ def phrase_times(bid, i):
     import numpy as np
     import soundfile as sf
     if bid not in _SEG:
-        x, sr = sf.read(os.path.join(PROJ, f"work/ch02/vo/{bid}.wav"), dtype="float32", always_2d=True)
+        x, sr = sf.read(os.path.join(PROJ, VO[bid]["file"]), dtype="float32", always_2d=True)
         x = x.mean(1)
         hop = sr // 100
         n = len(x) // hop
@@ -131,6 +138,7 @@ class Cut:
         self.t = 0.0
         self.tl, self.vo, self.nat, self.caps, self.music, self.sfx = [], [], [], [], [], []
         self.dry, self.silence, self.smother = [], [], []
+        self.events, self.vo_fx, self.dips = [], [], []
         self.marks, self.block, self.rows, self.errors = {}, None, [], []
         self.part = "cold"
         self.parts = {}
@@ -153,7 +161,7 @@ class Cut:
     def say(self, bid, lead=0.0, gain_db=0.0):
         at = fr(self.t + lead)
         self.block = (bid, at)
-        self.vo.append({"file": f"work/ch02/vo/{bid}.wav", "at": at, "gain_db": gain_db})
+        self.vo.append({"file": VO[bid]["file"], "at": at, "gain_db": gain_db})
         for ln in VO[bid]["lines"]:
             self.caps.append({"t0": at + ln["start"], "t1": at + ln["end"], "text": ln["text"], "kind": "vo"})
         return at
@@ -215,7 +223,7 @@ class Cut:
         if restore:
             it["restore"] = restore
         if move is None and kind.startswith("static"):
-            p = 0.0035 * d                              # under 4 % in 10 s (EDIT_BIBLE 4.3)
+            p = min(0.06, 0.008 * d)                    # a slow push keeps a static frame alive (Dec 13: 2x)
             move = {"s0": 1.0, "s1": round(1.0 + p, 4)} if n % 2 else {"s0": round(1.0 + p, 4), "s1": 1.0}
         if move:
             it["move"] = move
@@ -295,6 +303,56 @@ class Cut:
         for s, f in zip(items, frames):
             self.shot(**{**common, **s}, dur=f / FPS)
 
+    def starts(self, k):
+        """Start times of the last k timeline items."""
+        return [r[0] for r in self.rows[-k:]]
+
+    # -- punctuation: picture and sound land together ---------------------------------
+    def ev(self, **e):
+        self.events.append({k: (round(v, 3) if isinstance(v, float) else v) for k, v in e.items()})
+
+    def snd(self, gen, at, gain_db=0.0, **args):
+        self.sfx.append({"gen": gen, "args": args, "at": round(at, 3), "gain_db": gain_db})
+
+    def hit(self, t, size=1.0, flash=True, shake=True, dip=True, sub=False, boom=False):
+        """A junction hit: a white flash peaking on t, the frame jolts, a cinematic hit,
+        and the music ducks out of its way for a beat."""
+        seed = int(t * 10) % 97
+        if flash:
+            self.ev(type="flash", t=t, attack=0.03, hold=0.04, decay=0.28 + 0.18 * size, peak=min(1.0, 0.55 + 0.4 * size))
+        if shake:
+            self.ev(type="shake", t=t, dur=0.45 + 0.2 * size, amp=7.0 * size, rot=0.25 * size, seed=seed)
+        self.snd("hit", t - 0.004, level_db=round(-10.0 + 5.0 * (size - 1.0), 1), seed=seed, tail=2.6 + size)
+        if sub:
+            self.snd("sub_drop", t, level_db=-13.0, seed=seed)
+        if boom:
+            self.snd("boom", t, level_db=-15.0, seed=seed)
+        if dip:
+            self.dips.append({"t": round(t, 3), "depth_db": round(5.0 * size, 1), "release": 1.1})
+
+    def riser_into(self, t, dur=2.0, level_db=-16.0):
+        self.snd("riser", t - dur, dur=round(dur, 3), level_db=level_db, seed=int(t * 10) % 31)
+
+    def swoosh(self, t, kind="crash", dur=0.22, level_db=-9.0, direction=1, flash=0.0):
+        """A transition through the cut at t: a crash zoom or a whip pan, with air moving."""
+        if kind == "crash":
+            self.ev(type="crash", t=t, dur=dur, amt=0.16, blur=0.10)
+        elif kind == "whip":
+            self.ev(type="whip", t=t, dur=dur, dir=direction, blur=0.12)
+        if flash:
+            self.ev(type="flash", t=t, attack=0.05, hold=0.0, decay=0.22, peak=flash)
+        self.snd("whoosh", t - 0.70 * 0.64, dur=0.7, level_db=level_db, direction=direction, peak=0.64,
+                 seed=int(t * 10) % 53)
+
+    def text(self, t0, t1, text, sound=True, **kw):
+        self.ev(type="text", t0=t0, t1=t1, text=text, **kw)
+        if sound:
+            self.snd("text_hit", t0 + 0.02, level_db=-11.0, seed=int(t0 * 10) % 41)
+
+    def throw(self, a0, a1, **kw):
+        """Echo + hall on the narration between two anchors (the last word of a key line)."""
+        self.vo_fx.append({"type": "throw", "t0": round(self.anchor(a0), 3), "t1": round(self.anchor(a1), 3), **kw})
+
     # -- sound -----------------------------------------------------------------------
     def cue(self, key, at, src_in=0.0, dur=None, fade_in=2.0, fade_out=3.0, gain_db=0.0, duck_db=10.0):
         c = {"file": MUSIC[key], "src_in": src_in, "at": round(at, 3), "fade_in": fade_in, "fade_out": fade_out,
@@ -308,6 +366,12 @@ class Cut:
 
     def mute(self, a, b):
         self.silence.append([round(a, 3), round(b, 3)])
+
+
+# Callout circles on the frozen crate (#10), measured on the freeze frame: (cx, cy, r) as
+# fractions of the frame (r of its height)
+CIRC_M = (0.41, 0.50, 0.13)     # the pale chick, centre left
+CIRC_F = (0.685, 0.375, 0.075)  # the brown chick, upper right
 
 
 # ======================================================================================
@@ -324,59 +388,143 @@ def build():
         return {"mono": {"from": a, "to": b, "start": t0, "end": t1}}
 
     # ---------------------------------------------------------------- COLD OPEN ----
+    # Rebuilt Dec 13 after feedback ("no motion graphics, no flashes, abrupt music, boring"):
+    # a riser out of black, four flash-cut glimpses of what is coming, a burn-out to black,
+    # then the one quiet line, a freeze, and the title on a hit.
     c.set_part("cold")
-    c.black(0.8)
-    # flash-forward: the night catching, before anything else (never harm itself)
-    c.shot(314, a=0.30, dur=2.6, restore=NIGHT, fx={"mono": 0.35, "grain": 0.03}, nat_db=-3, lead=0.5,
-           note="flash-forward: night catch")
+    c.black(1.6, "riser")
+    c.mark("tease")
+    t0 = c.t
+    c.riser_into(t0, 1.6, level_db=-11.0)
+    c.shot(55, a=0.06, dur=0.96, expo=0.10, move={"s0": 1.0, "s1": 1.12, "easing": "out"},
+           note="tease: an eye behind the wire")
+    c.hit(t0, 1.2)
+    t1 = c.t
+    c.shot(314, a=0.30, dur=1.24, restore=NIGHT, fx={"mono": 0.35, "grain": 0.03}, nat_db=-3,
+           note="tease: the night catch")
+    c.swoosh(t1, "crash", flash=0.8)
+    t2 = c.t
+    c.shot(51, a=0.04, dur=1.0, frame=[0.11, 0.0, 0.78], expo=0.2, note="tease: battery cages")
+    c.swoosh(t2, "whip", flash=0.6, direction=1)
+    t3 = c.t
+    c.shot(24, a=0.10, dur=1.04, fx={"mono": 0.6}, note="tease: the belt to the grinder")
+    c.swoosh(t3, "crash", flash=0.8)
+    c.ev(type="rgb", t=t3 + 0.62, dur=0.2, px=7)
+    c.snd("glitch", t3 + 0.62, level_db=-25.0, dur=0.32)
+    t4 = c.t
+    c.black(1.0, "burn-out")
+    c.hit(t4, 1.5, shake=False, sub=True)                      # the light burns out to black
+    c.snd("ring", t4 + 0.15, dur=3.2, level_db=-40.0)
     c.mark("huddle")
-    c.say("cold", lead=0.24)
-    c.shot(18, a=0.30, to="W0:where-0.06", fx={"breath": 0.004}, nat_db=-4, note="the huddle")
-    c.shot(9, a=0.30, to="E0+0.72", freeze=0.56, nat_db=-4, note="one chick")
+    c.say("cold", lead=0.35)
+    c.shot(18, a=0.30, to="W0:where-0.06", fx={"breath": 0.004}, nat_db=-4,
+           move={"s0": 1.0, "s1": 1.07}, note="the huddle")
+    c.throw("W0:bring-0.02", "E0+0.05", delay=0.36, fb=0.45, wet_db=-8.0)
+    # one chick: the frame stops, a flash, the colour leaves
+    d9 = fr(c.anchor("E0+1.6")) - c.t
+    fz = round(d9 - 1.1, 2)
+    c.shot(9, a=0.30, to="E0+1.6", freeze=fz, nat_db=-4, fx={"mono": {"from": 0.0, "to": 1.0, "start": round(d9 - fz, 2),
+                                                                     "end": round(d9 - fz + 0.35, 2)}},
+           note="one chick, frozen")
+    t_fz = c.t - fz
+    c.ev(type="flash", t=t_fz, attack=0.02, hold=0.03, decay=0.45, peak=0.9)
+    c.ev(type="punch", t=t_fz, amt=0.07, attack=0.25, until=c.t)
+    c.snd("flash_pop", t_fz - 0.25, level_db=-14.0)
+    c.snd("shutter", t_fz - 0.01, level_db=-12.0)
+    c.snd("boom", t_fz, level_db=-15.0)
     c.mark("junction")
-    c.black(1.2, "junction")
-    c.mark("card_hens")
-    c.card("chapter", 4.2, numeral="egg-laying hens", title="the hatchery", fade_in=0.9, fade_out=1.0)
-    c.black(0.5)
-    c.card("context", 5.6, lines=["Filmed inside Australian hatcheries, farms and slaughterhouses,",
-                                  "with hidden cameras, handheld cameras and drones."], fade_in=1.0, fade_out=1.0)
-    c.black(0.4)
 
     # ---------------------------------------------------------------- HATCHERY -----
     c.set_part("one")
+    c.mark("card_hens")
     c.mark("hatchery")
-    c.say("h1", lead=1.2)
-    c.shot(3, a=0.30, to="W0:machine+0.05", nat=False, note="aerial: the hatchery")
-    # the sorting room is lit by green fluorescent tubes: take out about half of the cast
-    FLUO, FLUO_L = [1.08, 0.92, 1.01], [1.04, 0.96, 1.0]
+    t_t = c.t
+    c.riser_into(t_t + 0.05, 1.2, level_db=-12.0)
+    c.hit(t_t + 0.05, 0.8, shake=False, boom=True)
+    c.ev(type="chapter", t0=t_t + 0.05, t1=t_t + 3.3, kicker="part one  ·  egg-laying hens", title="the hatchery")
+    c.ev(type="dim", t0=t_t, t1=t_t + 3.5, ramp=0.6, amount=0.42, blur=0.010)
+    c.say("h1", lead=2.4)
+    c.shot(3, a=0.12, to="W0:machine+0.05", nat=False, note="aerial: the hatchery (title)")
+    c.swoosh(c.t, "crash", flash=0.45)
+    FLUO, FLUO_L = [1.12, 0.885, 1.03], [1.05, 0.95, 1.01]  # green fluorescent tubes: take out most of the cast
     G([6, 4, 5, {"n": 8, "a": 0.08}, {"n": 7, "w": 1.6, "wb": FLUO}], to="L2-0.10")
-    G([{"n": 10, "wb": FLUO_L}, {"n": 15, "w": 1.4, "wb": FLUO}], to="L3-0.10")
-    c.shot(16, a=0.20, to="L4-0.10", wb=FLUO, note="the sorting line")
-    G([17, 19], to="L5-0.10")
+    c.text(c.anchor("W1:thousands-0.05"), c.anchor("E1+0.5"), "THOUSANDS AT A TIME", anim="rise", size=0.05,
+           pos=[0.5, 0.80], sound=False)
+    c.snd("swish", c.anchor("W1:thousands-0.25"), level_db=-14.0)
+    t_d1 = c.t
+    G([{"n": 15, "wb": FLUO}, {"n": 16, "a": 0.2, "wb": FLUO}], to="L3-0.10")
+    c.text(t_d1 + 0.05, c.anchor("E2+0.3"), "DAY 1", anim="pop", size=0.15)
+    c.ev(type="flash", t=t_d1 + 0.05, attack=0.03, hold=0.0, decay=0.25, peak=0.35)
+    G([17, 19], to="L4-0.10")
+    # "The males have been bred a different shade." - the frame stops; the yellow one is circled
+    d10 = fr(c.anchor("L5-0.10")) - c.t
+    live10 = 1.0
+    c.shot(10, a=0.30, to="L5-0.10", freeze=round(d10 - live10, 2), wb=FLUO_L, note="the crate, frozen: male/female")
+    t_c = c.t - (d10 - live10)
+    c.ev(type="flash", t=t_c, attack=0.02, hold=0.02, decay=0.3, peak=0.6)
+    c.snd("shutter", t_c - 0.01, level_db=-10.0)
+    c.ev(type="circle", t0=t_c + 0.15, t1=c.t + 0.05, cx=CIRC_M[0], cy=CIRC_M[1], r=CIRC_M[2], label="male", side=-1)
+    c.ev(type="circle", t0=t_c + 0.55, t1=c.t + 0.05, cx=CIRC_F[0], cy=CIRC_F[1], r=CIRC_F[2], label="female", side=1)
+    c.snd("swish", t_c + 0.1, level_db=-15.0)
+    c.snd("swish", t_c + 0.5, level_db=-15.0, direction=-1)
     c.shot(21, a=0.10, to="B-0.40", note="the yellow ones")
     c.mark("h2")
     c.say("h2", lead=0.0)
     c.shot(32, a=0.30, to="L1-0.08", note="a chick on the belt")
+    c.swoosh(c.t, "whip", direction=-1, level_db=-11.0)
     c.shot(20, a=0.10, to="L2-0.10", restore=WEB, wb=FLUO, note="the other belt")
+    t_w = c.anchor("W1:waste-0.02")
+    c.text(t_w, c.anchor("E1+0.85"), "WASTE", anim="pop", size=0.17)
+    c.hit(t_w, 0.9)
+    c.throw("W1:waste-0.03", "E1+0.05", delay=0.33, fb=0.42, wet_db=-8.0)
     G([23, 29], to="L3-0.08")
-    G([24, {"n": 22, "fx": drain(0.0, 0.5, 0.4, 2.0)}], to="E3+0.30")
+    t_l3 = c.anchor("L3")
+    G([24, {"n": 22, "fx": drain(0.0, 0.6, 0.3, 1.6)}], to="E3+0.30")
+    c.riser_into(c.t, c.t - t_l3 + 0.2, level_db=-11.0)
     c.mark("grinder")
-    # the grinder: grey, the machine's own sound, no music, no words
+    # the grinder: grey, blurred (it is shown, not displayed), letterboxed; a hit, then the ring
+    t_g = c.t
     G([25, 27, {"n": 28, "a": 0.06}, {"n": 30, "a": 3.0, "w": 1.2}], dur=5.2, fx=GREY, nat_db=2)
+    g0 = c.starts(4)
+    c.hit(t_g, 1.4, sub=True)
+    c.ev(type="censor", t0=t_g, t1=g0[3] + 0.04, sigma=0.010, ramp=0.15, dark=0.15, desat=1.0)
+    c.ev(type="censor", t0=g0[3] - 0.04, t1=c.t, sigma=0.030, ramp=0.1, dark=0.3, desat=1.0)
+    c.ev(type="letterbox", t0=t_g, t1=c.t + 1.0, ramp=0.5)
+    c.snd("ring", t_g + 0.25, dur=4.5, level_db=-37.0)
+    c.snd("heartbeat", t_g + 0.4, seconds=5.5, bpm_start=58.0, bpm_end=52.0, level_db=-21.0)
     c.mark("h3")
-    c.say("h3", lead=1.0)
+    c.say("h3", lead=0.7)
     c.shot(33, a=0.30, to="L1-0.10", fx=GREY, note="the empty grate")
-    c.shot(46, a=0.10, to="W1:Caged-0.04", fx=drain(1.0, 0.0, 0.0, 2.2), nat=False, note="aerial: an egg farm")
+    t_tm = c.anchor("W0:Twelve-0.08")
+    c.ev(type="dim", t0=t_tm - 0.3, t1=c.anchor("E0+0.9"), ramp=0.4, amount=0.35, blur=0.004)
+    c.ev(type="counter", t0=t_tm, t1=c.anchor("E0+0.9"), value=12000000, count=1.5,
+         sub="male chicks  ·  every year  ·  Australia", pos=[0.5, 0.45], size=0.13)
+    c.snd("ticks", t_tm, seconds=1.5, bpm=780.0, level_db=-20.0, accel=-0.75)
+    c.snd("text_hit", t_tm + 1.5, level_db=-11.0)
+    G([{"n": 47, "a": 0.08, "fx": drain(1.0, 0.0, 0.0, 1.6)}, {"n": 46, "a": 0.10}], to="W1:Caged-0.04", nat=False)
+    t_k = c.t
     c.shot(64, a=0.06, to="W1:Free-0.04", nat_db=-3, expo=0.2, note="caged")
+    t_f = c.t
     c.shot(112, a=0.30, to="W1:Organic-0.04", nat=False, note="free range")
+    t_o = c.t
     c.shot(44, a=0.10, to="L2-0.10", nat=False, note="organic")
+    c.ev(type="words", items=[{"t": t_k, "text": "CAGED"}, {"t": t_f, "text": "FREE RANGE"},
+                              {"t": t_o, "text": "ORGANIC"}], t1=c.t + 0.1, size=0.075, gap=0.11)
+    for tt in (t_k, t_f, t_o):
+        c.ev(type="flash", t=tt, attack=0.03, hold=0.0, decay=0.2, peak=0.4)
+        c.snd("text_hit", tt + 0.01, level_db=-11.0, seed=int(tt * 10) % 41)
     c.shot(31, a=0.20, to="L3-0.10", note="the females go on")
     G([35, {"n": 37, "a": 0.30, "w": 1.5}], to="L4-0.08")
+    t_b = c.t
     c.shot(38, a=0.12, to="L5-0.10", note="debeaking")
+    c.ev(type="punch", t=t_b + 0.4, amt=0.06, attack=0.5, until=c.t)
+    c.ev(type="lower", t0=t_b + 0.3, t1=c.t - 0.1, title="beak trimming", sub="at the hatchery")
+    c.snd("swish", t_b + 0.3, level_db=-14.0)
     G([{"n": 39, "restore": WEB}, 40], to="W5:driven-0.05")
     c.mark("driven")
+    c.swoosh(c.t, "whip", direction=1, level_db=-8.0, flash=0.3)
+    c.throw("W5:driven-0.03", "E5+0.05", delay=0.36, fb=0.4, wet_db=-9.0)
     c.shot(45, a=0.10, to="B-0.05", nat=False, note="aerial: egg farms")
-
     # ---------------------------------------------------------------- CAGES --------
     c.set_part("two")
     c.mark("cages")
@@ -547,20 +695,20 @@ def build():
 
 def sound(c):
     m = c.marks
-    # cold open: analogue winter's pad, stopped dead at the junction; its bass returns under the title
-    c.cue("analogue", m["huddle"] - 0.3, src_in=0.0, dur=m["junction"] - m["huddle"] + 0.3, fade_in=1.2, fade_out=0.03,
-          gain_db=15.0, duck_db=7.0)
-    c.cue("analogue", m["card_hens"], src_in=11.0, dur=m["hatchery"] - m["card_hens"] + 3.0, fade_in=0.4, fade_out=3.0,
-          gain_db=-3.0)
-    # hatchery: home, the life world; out for the grinder
-    c.cue("home", m["hatchery"] - 0.2, src_in=0.0, dur=m["grinder"] - m["hatchery"] + 0.2, fade_in=1.5, fade_out=0.6,
-          gain_db=-1.0)
-    c.mute(m["grinder"] - 0.05, m["h3"] + 1.6 + VO["h3"]["lines"][1]["start"] - 0.4)
-    h2 = VO["h2"]["lines"]
-    c.dry_line(m["h2"] + h2[1]["start"] - 0.06, m["h2"] + h2[1]["end"] + 0.35, **{"in": 0.5})
-    # after the grinder: bipolar builds from near silence, through the cages
-    t_bip = m["h3"] + 1.6 + VO["h3"]["lines"][1]["start"] - 0.5
-    c.cue("bipolar", t_bip, src_in=0.0, dur=m["quotes1"] - t_bip, fade_in=2.0, fade_out=0.06, gain_db=0.0)
+    # (Dec 13 rebuild) the music never stops and never cuts: every change is a crossfade.
+    # cold open: analogue winter's bass lands on the first hit, carries the tease and the line
+    c.cue("analogue", m["tease"] - 0.02, src_in=11.0, dur=m["hatchery"] - m["tease"] + 3.5, fade_in=0.08,
+          fade_out=3.5, gain_db=-1.0, duck_db=6.0)
+    # hatchery: the hymn, grief under the facts, until the grinder's hit takes it away
+    c.cue("bleak", m["hatchery"] - 0.4, src_in=0.0, dur=m["grinder"] - m["hatchery"] + 1.9, fade_in=3.5, fade_out=2.0,
+          gain_db=0.0, duck_db=6.0)
+    # the grinder and the count: bipolar's drone tail
+    h3 = VO["h3"]["lines"]
+    t_bip = m["h3"] + 0.7 + h3[1]["start"] - 1.2
+    c.cue("bipolar", m["grinder"] - 0.1, src_in=106.0, dur=t_bip - m["grinder"] + 4.6, fade_in=1.0, fade_out=4.5,
+          gain_db=1.0, duck_db=5.0)
+    # from the egg farms on: bipolar's build, taken from its middle so it is already moving
+    c.cue("bipolar", t_bip, src_in=16.0, dur=m["quotes1"] - t_bip, fade_in=4.5, fade_out=0.06, gain_db=0.0, duck_db=6.0)
     # the workers speak: no music. Then the dry line, then music back under the truck
     c.cue("bipolar", m["c4"] + VO["c4"]["lines"][1]["start"] - 0.3, src_in=104.0,
           dur=m["free"] - m["c4"] - VO["c4"]["lines"][1]["start"] + 0.6, fade_in=0.8, fade_out=2.5, gain_db=-1.0)
@@ -590,13 +738,14 @@ def sound(c):
 def write(c):
     edl = {"fps": FPS, "size": [2560, 1440], "restore": "master", "preset": "slow", "crf": 15,
            "sources": {"m": os.path.relpath(MASTER, HERE)}, "look": {"name": "life"},
-           "timeline": c.tl, "captions": [x for x in c.caps if x["kind"] == "voice"],
+           "timeline": c.tl, "captions": [x for x in c.caps if x["kind"] == "voice"], "events": c.events,
            "meta": {"marks": c.marks,      # not read by the renderer; for charts and notes
                     "parts": {p: [round(v[0][0], 3), round(v[-1][0] + v[-1][1], 3)] for p, v in c.parts.items()}}}
     json.dump(edl, open(os.path.join(HERE, "edl.json"), "w"), indent=1)
     mix = {"duration": round(c.t, 3), "vo": c.vo, "music": c.music, "sfx": c.sfx, "nat": c.nat,
            "nat_duck_db": 6.0, "roomtone": {"level_db": -60.0}, "silence": c.silence, "dry": c.dry,
-           "smother": c.smother, "music_ref_lufs": -20.0}
+           "smother": c.smother, "music_ref_lufs": -18.0, "vo_fx": c.vo_fx, "music_dips": c.dips,
+           "sfx_duck_db": 3.0}
     json.dump(mix, open(os.path.join(HERE, "mix.json"), "w"), indent=1)
 
     def ts(t):

@@ -15,6 +15,10 @@ Timeline item types
      "label":{"latin":"...","record":"...","t":1.0,"dur":4.5}}
   Top level: "captions":[{"t0":12.3,"t1":14.1,"text":"..."}]  (timeline seconds; words heard
      in the footage, drawn after the finishing so they stay crisp)
+  Top level: "events":[...]  timeline-level punctuation: flashes, shakes, punch-ins, crash zooms,
+     whips, light leaks, blur for graphic moments (tools/frame_fx.py) and motion graphics
+     (tools/mograph.py), drawn after the finishing and before the captions.
+  CLI: render.py EDL OUT [workers] [--size=1920x1080] [--preset=medium] [--crf=17] [--until=SECONDS]
 
 Every pixel operation is deterministic classic image processing.
 """
@@ -31,7 +35,9 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
+import frame_fx as FXM  # noqa: E402
 import look as L  # noqa: E402
+import mograph as MG  # noqa: E402
 import titles as T  # noqa: E402
 
 cv2.setNumThreads(2)
@@ -174,6 +180,11 @@ def render_range(args):
            "vig": L.vignette_mask(W, H, edl.get("vignette", 0.16))[..., None],
            "vig_mono": L.vignette_mask(W, H, edl.get("vignette_mono", 0.34))[..., None]}
     wtr = Writer(path, W, H, fps, edl)
+    pfx = FXM.FrameFX(edl.get("events", []), W, H)       # flashes, shakes, zooms, leaks, blur
+    gfx = MG.Graphics(edl.get("events", []), W, H)       # kinetic type, counters, labels
+
+    def punctuate(img, tg):
+        return gfx.apply(pfx.apply(img, tg), tg)
     cards = {}
     caps, cap_layers = edl.get("captions", []), {}
 
@@ -210,6 +221,7 @@ def render_range(args):
                 if layer is not None:
                     img = T.composite(img, layer, T.opacity_curve(t, 0, dur, it.get("fade_in", 1.4), it.get("fade_out", 1.2)))
                 img = ctx["grain"].apply(img, strength=ctx["grain_amt"] * 1.2, frame_idx=frame_idx) * ctx["vig"]
+                img = punctuate(img, starts[k] + t)
                 img = captions(img, starts[k] + t)
                 wtr.write(img); frame_idx += 1
             continue
@@ -250,6 +262,7 @@ def render_range(args):
                 b = tail_src.next(tg)
                 img = shadow_mix(img, b, (j - (n - tail_n) + 1) / (tail_n + 1))
             img = finish(img, it, tl, tg, frame_idx, ctx)
+            img = punctuate(img, tg)
             img = captions(img, tg)
             wtr.write(img); frame_idx += 1
         src.close()
@@ -270,12 +283,22 @@ class Writer(L.Writer):
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, bufsize=10 ** 8)
 
 
-def render(edl_path, out_path, workers=3, only=None, chunks_dir=None, join=True):
+def render(edl_path, out_path, workers=3, only=None, chunks_dir=None, join=True, size=None, preset=None, crf=None,
+           t_max=None):
     """Render the EDL in chunks and join them. only=[k, ...] re-renders just those chunks and
     reuses the others from the last run (same EDL item count and same workers, so the chunk
     boundaries are the same): a fix to one passage costs one chunk, not the film."""
     with open(edl_path) as f:
         edl = json.load(f)
+    if size:
+        edl["size"] = list(size)
+    if preset:
+        edl["preset"] = preset
+    if crf is not None:
+        edl["crf"] = crf
+    if t_max is not None:                    # preview: only the items that start before t_max
+        st, _ = layout(edl)
+        edl["timeline"] = [it for it, t0 in zip(edl["timeline"], st) if t0 < t_max]
     base = os.path.dirname(os.path.abspath(edl_path))
     edl["sources"] = {k: os.path.join(base, v) if not os.path.isabs(v) else v for k, v in edl["sources"].items()}
     proj = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -293,7 +316,8 @@ def render(edl_path, out_path, workers=3, only=None, chunks_dir=None, join=True)
         else:
             cur.append(c)
     groups = [(a, b) for a, b in groups if b > a]
-    tmp = chunks_dir or os.path.join(proj, "work", "chunks", os.path.splitext(os.path.basename(out_path))[0])
+    tmp = os.path.abspath(chunks_dir) if chunks_dir else \
+        os.path.join(proj, "work", "chunks", os.path.splitext(os.path.basename(out_path))[0])
     os.makedirs(tmp, exist_ok=True)
     jobs = [(edl, a, b, os.path.join(tmp, f"chunk_{n:03d}.mp4")) for n, (a, b) in enumerate(groups)]
     todo = jobs if only is None else [j for n, j in enumerate(jobs) if n in only]
@@ -318,4 +342,7 @@ if __name__ == "__main__":
     opt = {a.split("=")[0]: a.split("=", 1)[1] if "=" in a else "" for a in sys.argv[1:] if a.startswith("--")}
     render(pos[0], pos[1], int(pos[2]) if len(pos) > 2 else 3,
            only=[int(k) for k in opt["--only"].split(",")] if "--only" in opt else None,
-           chunks_dir=opt.get("--chunks"), join="--no-join" not in opt)
+           chunks_dir=opt.get("--chunks"), join="--no-join" not in opt,
+           size=[int(v) for v in opt["--size"].split("x")] if "--size" in opt else None,
+           preset=opt.get("--preset"), crf=int(opt["--crf"]) if "--crf" in opt else None,
+           t_max=float(opt["--until"]) if "--until" in opt else None)

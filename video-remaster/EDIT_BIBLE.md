@@ -31,6 +31,39 @@ chapter's build script supersede them where they differ.
   of the time static, 23% pans or drifts. The cut keeps the film's own pace and its own
   takes; it does not invent motion the camera did not make.
 
+## 0.2 The 13 Dec turn (supersedes §0 rules 1, 4, 6 and 7 where they differ)
+The user rejected the restrained first cut: *"the music transitions is abrupt, the voice
+sounds funny not human, but largely the visuals have no visual effects, no motion
+graphics … no flashes … boring … no sad music."* The new direction:
+
+- **Voice.** Chatterbox (open model, MIT, local CPU) at natural pace (~130 wpm),
+  timbre set by one of our own synthetic reference clips (never a real person's
+  recording), light finishing only: no pitch shift, no tremor, no slow-down. Every line
+  is checked by speech recognition (`tools/asr_check.py`) and re-taken if a word is
+  wrong (`tools/vo_blocks_cb.py`). The four candidates sent on 13 Dec are in
+  `work/voice_v2/send/`.
+- **Punctuation, Visual Venture's way** (measured on his episodes: a riser into a hit
+  at every junction, low boom swells on phrase changes, ~5–6 whooshes or swells a
+  minute, the odd stutter hit). Picture and sound land together (`Cut.hit`,
+  `Cut.swoosh`, `Cut.riser_into`, `Cut.text`, `Cut.throw` in the build script):
+  - white flashes on junction cuts and on key words; crash zooms and whip pans
+    through cuts; impact shake; punch-ins; freeze + flash + shutter;
+  - a brief RGB-split glitch, at most once a minute, always under a glitch sound;
+  - kinetic type (Inter SemiBold, bone white): one word or number per beat, never a
+    sentence; counters for numbers ("12,000,000"); stacked words for lists;
+    lower thirds for places and processes; chapter titles over dimmed footage;
+    draw-on circles with a label to point at something in a frozen frame.
+  - Effects are synthesised (`tools/sfx.py`): riser, hit, boom, whoosh, reverse swell,
+    glitch, shutter, flash pop, text hit, ticks, sub drop, ring, swish.
+- **Graphic moments are blurred**, not lingered on: `censor` events (heavy blur, grey,
+  darker) with letterbox bars, a hit on the way in and an ear-ring tone after.
+- **Music never stops and never cuts.** No dry lines, no hard mutes. Every change is
+  an equal-power crossfade of 1–4.5 s, or happens under a hit. The music is more
+  present (reference −18 LUFS, ducked ~6 dB under the voice), and sadder: "in the
+  bleak midwinter" now carries the hatchery.
+- **Voice effects:** an echo-and-hall throw on the last word of a key line, about one
+  a minute ("bring them", "waste", "driven away").
+
 ---
 
 ## 0. The rules that matter most

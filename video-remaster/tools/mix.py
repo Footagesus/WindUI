@@ -18,8 +18,13 @@ mix spec (JSON)
                                         # the footage's own sound, one piece per shot (partial reads, so
                                         # a two-hour file is never decoded whole); lead = J-cut
   "nat_duck_db": 6.0,                   # natural sound dips this much under the narration
-  "roomtone": {"level_db": -60.0}       # a continuous synthesised bed: no silence is ever digitally dead
+  "roomtone": {"level_db": -60.0},      # a continuous synthesised bed: no silence is ever digitally dead
+  "vo_fx": [{"type":"throw","t0":61.2,"t1":61.9,"delay":0.33,"fb":0.42,"wet_db":-9}],
+                                        # echo + hall throw on the last word(s) of a key line
+  "music_dips": [{"t":70.0,"depth_db":8,"release":0.9}],   # music gets out of the way of a big hit
+  "sfx_duck_db": 3.0                    # effects step back a little under the narration
 }
+Music cues crossfade with equal-power curves by default ("power": false for raised cosine).
 Ducking: music gain follows the narration envelope (sidechain-style, smooth),
 plus a small presence dip (2-4 kHz) in the music while the voice speaks.
 Master: sum -> gentle glue compression -> true-peak limiter -> -14 LUFS.
@@ -68,13 +73,59 @@ def read_part(path, t0, t1, sr=SR):
     return np.pad(x, ((pre, post), (0, 0)))[: b - a]
 
 
-def fade(x, fi, fo, sr=SR):
+def fade(x, fi, fo, sr=SR, power=False):
+    """Raised-cosine fades; power=True gives equal-power curves (sin/cos), so two
+    different pieces of music crossfading keep a constant loudness through the overlap."""
     n = len(x)
     if fi > 0:
-        k = min(n, int(fi * sr)); x[:k] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, k)))[:, None]
+        k = min(n, int(fi * sr))
+        ph = np.linspace(0, 1, k)
+        x[:k] *= (np.sin(0.5 * np.pi * ph) if power else 0.5 - 0.5 * np.cos(np.pi * ph))[:, None]
     if fo > 0:
-        k = min(n, int(fo * sr)); x[n - k:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k)))[:, None]
+        k = min(n, int(fo * sr))
+        ph = np.linspace(0, 1, k)
+        x[n - k:] *= (np.cos(0.5 * np.pi * ph) if power else 0.5 + 0.5 * np.cos(np.pi * ph))[:, None]
     return x
+
+
+def feedback_echo(x, delay_s, fb, n_rep=7, sr=SR, pingpong=True):
+    """Echoes of x (stereo): delayed copies at fb^k, alternating sides, each a little
+    darker than the last. Returns only the echoes (no dry), length len(x) + n_rep*delay."""
+    d = int(delay_s * sr)
+    out = np.zeros((len(x) + d * n_rep + 1, 2))
+    y = x.copy()
+    for k in range(1, n_rep + 1):
+        y = np.stack([dsp.eq(y[:, c], "lowpass", 5200.0 - 380.0 * k, sr, q=0.6) for c in range(2)], 1)
+        g = fb ** k
+        a = d * k
+        if pingpong:
+            side = (k % 2)
+            out[a:a + len(y), side] += y[:, side] * g * 1.3
+            out[a:a + len(y), 1 - side] += y[:, 1 - side] * g * 0.5
+        else:
+            out[a:a + len(y)] += y * g
+    return out
+
+
+def vo_throw(vo_bus, t0, t1, delay=0.33, fb=0.42, wet_db=-9.0, verb_db=-14.0, hp=320.0, lp=4800.0, sr=SR):
+    """Echo-and-reverb throw on one phrase of the narration (the last word or two of a
+    key line): a filtered copy repeats and dissolves into a dark hall after the voice stops."""
+    a, b = int(t0 * sr), int(t1 * sr)
+    seg = vo_bus[a:b].copy()
+    seg = fade(seg, 0.01, 0.04)
+    seg = np.stack([dsp.eq(dsp.eq(seg[:, c], "highpass", hp, sr, q=0.7), "lowpass", lp, sr, q=0.7)
+                    for c in range(2)], 1)
+    echoes = feedback_echo(seg, delay, fb) * dsp.db_to_lin(wet_db)
+    ir = dsp.room_ir(sr, rt60=2.8, predelay_ms=30.0, size=2.8, seed=17, damping_hz=2600.0)
+    from scipy import signal
+    verb = np.stack([signal.fftconvolve(np.concatenate([seg[:, c], np.zeros(int(3.5 * sr))]), ir)[: len(seg) + int(3.5 * sr)]
+                     for c in range(2)], 1)
+    verb *= dsp.db_to_lin(verb_db) / (np.max(np.abs(verb)) + 1e-9) * (np.max(np.abs(seg)) + 1e-9)
+    tail = np.zeros((max(len(echoes), len(verb)), 2))
+    tail[:len(echoes)] += echoes
+    tail[:len(verb)] += verb
+    tail = fade(tail, 0.0, min(1.5, len(tail) / sr * 0.5))
+    sfx.place(vo_bus, tail, t0)
 
 
 def vo_envelope(vo, sr=SR, attack=0.18, release=0.85, floor_db=-48.0):
@@ -146,6 +197,11 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
         x = load_audio(P(v["file"])) * dsp.db_to_lin(v.get("gain_db", 0))
         sfx.place(vo_bus, x, v["at"])
 
+    for th in spec.get("vo_fx", []):      # echo throws on key phrases (before ducking is computed)
+        if th.get("type", "throw") == "throw":
+            vo_throw(vo_bus, th["t0"], th["t1"], th.get("delay", 0.33), th.get("fb", 0.42), th.get("wet_db", -9.0),
+                     th.get("verb_db", -14.0))
+
     import pyloudnorm as pyln
     meter = pyln.Meter(SR)
     ref = spec.get("music_ref_lufs", -20.0)
@@ -161,7 +217,7 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
             body = meter.integrated_loudness(full)
             if np.isfinite(body):
                 x *= dsp.db_to_lin(ref - body)
-        x = fade(x, c.get("fade_in", 2.0), c.get("fade_out", 3.0))
+        x = fade(x, c.get("fade_in", 2.0), c.get("fade_out", 3.0), power=c.get("power", True))
         x *= dsp.db_to_lin(c.get("gain_db", 0))
         at = int(c["at"] * SR)
         seg_env = env[at: at + len(x)]
@@ -181,6 +237,23 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
             x = load_audio(P(s["file"]))
         x = fade(x * dsp.db_to_lin(s.get("gain_db", 0)), s.get("fade_in", 0), s.get("fade_out", 0))
         sfx.place(fx_bus, x, s["at"])
+
+    if spec.get("sfx_duck_db"):          # effects step back a little under the words
+        e2 = vo_envelope(vo_bus, release=0.5)
+        fx_bus *= dsp.db_to_lin(-spec["sfx_duck_db"] * e2)[:, None]
+
+    for dp in spec.get("music_dips", []):  # the music ducks out of the way of a big hit, then swells back
+        g = np.ones(N)
+        i = int(dp["t"] * SR)
+        at, rl = max(1, int(dp.get("attack", 0.012) * SR)), max(1, int(dp.get("release", 0.9) * SR))
+        hold = int(dp.get("hold", 0.08) * SR)
+        depth = dsp.db_to_lin(-dp.get("depth_db", 8.0))
+        seg = np.concatenate([np.linspace(1, depth, at), np.full(hold, depth),
+                              depth + (1 - depth) * (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, rl)))])
+        a0 = max(0, i - at)
+        b0 = min(N, a0 + len(seg))
+        g[a0:b0] = np.minimum(g[a0:b0], seg[: b0 - a0])
+        mus_bus *= g[:, None]
 
     for s_ in spec.get("nat", []):
         x = read_part(P(s_["file"]), s_["src_in"] - s_.get("lead", 0.0), s_["src_in"] + s_["dur"] + s_.get("tail", 0.0))
@@ -239,6 +312,8 @@ def render_mix(spec_path, out_wav, target_lufs=-14.0):
     g = np.clip(np.nan_to_num(g, nan=1.0), 0.5, 1.0)
     mix *= g[:, None]
     mix = mix[: int(spec["duration"] * SR)]
+    if spec.get("end_fade"):                # a preview or an excerpt ends on a fade, never a cut
+        mix = fade(mix, 0.0, spec["end_fade"])
     # loudness to target, then true-peak ceiling
     pre = mix.copy()
     gain_db = target_lufs - meter.integrated_loudness(pre)

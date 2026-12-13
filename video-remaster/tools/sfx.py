@@ -173,6 +173,281 @@ def machine_hum(seconds, mains=60.0, level_db=-34.0, seed=9):
     return st * dsp.db_to_lin(level_db)
 
 
+# ----------------------------------------------------------------------------
+# Documentary punctuation kit (measured on the reference channel: risers into
+# hits at junctions, low boom swells on phrase changes, ~5-6 whooshes/swells a
+# minute, stutter hits, camera-flash pops). All synthesised here, no samples.
+# ----------------------------------------------------------------------------
+def _sweep_band(x, f0, f1, n_blocks=48, q=0.9, curve=2.0):
+    """Band-pass x with a centre that glides f0 -> f1 (exponential), by blending
+    overlapping blocks (no zipper noise)."""
+    n = len(x)
+    blk = max(256, n // n_blocks)
+    y = np.zeros(n)
+    win = np.hanning(2 * blk)
+    for s in range(0, n, blk):
+        a = max(0, s - blk)
+        seg = x[a: s + blk]
+        if len(seg) < 32:
+            continue
+        p = min(1.0, s / max(1, n - 1)) ** curve
+        fc = f0 * (f1 / f0) ** p
+        seg = dsp.eq(seg, "bandpass", fc, SR, q=q)
+        w = win[: len(seg)] if len(seg) == 2 * blk else np.hanning(len(seg))
+        y[a: a + len(seg)] += seg * w
+    return y
+
+
+def _fade_edges(y, fi=0.003, fo=0.010):
+    a, b = int(fi * SR), int(fo * SR)
+    if a:
+        y[:a] *= np.linspace(0, 1, a)[:, None] if y.ndim == 2 else np.linspace(0, 1, a)
+    if b:
+        y[-b:] *= np.linspace(1, 0, b)[:, None] if y.ndim == 2 else np.linspace(1, 0, b)
+    return y
+
+
+def _norm(st, level_db):
+    st = st / (np.max(np.abs(st)) + 1e-9)
+    return st * dsp.db_to_lin(level_db)
+
+
+def _hall(x, rt60=2.4, wet_db=-8.0, seed=21, damping=3200.0):
+    ir = dsp.room_ir(SR, rt60=rt60, predelay_ms=22.0, size=2.6, seed=seed, damping_hz=damping)
+    pad = np.concatenate([x, np.zeros(int(rt60 * 1.2 * SR))])
+    return dsp.convolve(pad, ir, wet_db=wet_db)
+
+
+def riser(dur=3.0, level_db=-16.0, seed=31, tone=0.35):
+    """Tension riser that ends exactly at `dur` (put the hit there): a noise band
+    climbing 300 Hz -> 7 kHz, a low glide climbing two octaves with a tremolo
+    that speeds up, crescendo like a held breath."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    p = t / dur
+    env = p ** 2.4
+    out = []
+    for ch in range(2):
+        nz = _sweep_band(dsp.pink_noise(n, seed + ch * 7), 300.0, 7000.0, q=1.1, curve=1.6)
+        nz /= np.std(nz) + 1e-9
+        f = 70.0 * 4.0 ** (p ** 1.7) * (1 + 0.004 * (ch * 2 - 1))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        saw = sum(np.sin(k * ph) / k for k in range(1, 7))
+        trem_rate = 4.0 + 18.0 * p ** 2
+        trem = 0.75 + 0.25 * np.sin(2 * np.pi * np.cumsum(trem_rate) / SR)
+        tonal = dsp.eq(saw, "lowpass", 900.0 + 3000.0 * p[-1], SR) * trem
+        tonal /= np.std(tonal) + 1e-9
+        out.append((nz * (1 - tone) + tonal * tone) * env)
+    st = _stereo(out[0], out[1], width=1.2)
+    return _fade_edges(_norm(st, level_db), 0.05, 0.004)
+
+
+def hit(level_db=-10.0, seed=41, tail=3.0, bright=0.5, metal=0.08):
+    """Cinematic hit: sub drop + body thump + a short crack + a faint inharmonic
+    'clang' + a big dark hall. Weight, not a trailer cliche."""
+    d = 1.8
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(seed)
+    f = 38.0 + 62.0 * np.exp(-t / 0.09)
+    sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.55)
+    body = dsp.eq(r.standard_normal(n), "lowpass", 380.0, SR) * np.exp(-t / 0.07) * 2.2
+    crack = dsp.eq(r.standard_normal(n), "highpass", 1800.0, SR) * np.exp(-t / 0.018) * bright
+    partials = [113.0, 187.0, 271.0, 389.0, 523.0, 797.0]
+    clang = sum(np.sin(2 * np.pi * fp * t * (1 + r.uniform(-0.003, 0.003)) + r.uniform(0, 6)) * np.exp(-t / (0.18 + 0.05 * k))
+                / (1 + k) for k, fp in enumerate(partials)) * metal
+    y = sub * 1.0 + body * 0.35 + crack * 0.25 + clang
+    y[: int(0.0015 * SR)] *= np.linspace(0, 1, int(0.0015 * SR))
+    nt = int(n * 0.45)                                   # never truncate a ringing partial (click)
+    y[-nt:] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, nt))
+    y = _hall(y, rt60=tail, wet_db=-9.0, seed=seed, damping=2600.0)
+    yl = y
+    yr = _hall(np.pad(y[:n], (0, 0)), rt60=tail, wet_db=-9.0, seed=seed + 1, damping=2600.0)[: len(yl)]
+    yr = np.pad(yr, (0, len(yl) - len(yr)))
+    st = _stereo(yl, 0.8 * yl + 0.2 * yr, width=1.1)
+    return _fade_edges(_norm(st, level_db), 0.0, 0.4)
+
+
+def boom(dur=2.6, level_db=-14.0, seed=51):
+    """Low boom swell for a phrase change: soft 120 ms attack, felt not heard."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = 34.0 + 22.0 * np.exp(-t / 0.4)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    nz = dsp.eq(dsp.eq(dsp.brown_noise(n, seed), "lowpass", 160.0, SR), "lowpass", 160.0, SR)
+    nz /= np.std(nz) + 1e-9
+    env = (1 - np.exp(-t / 0.12)) * np.exp(-t / (dur * 0.33))
+    y = (s + 0.35 * nz) * env
+    y = _hall(y, rt60=2.0, wet_db=-12.0, seed=seed, damping=900.0)[: n + int(0.8 * SR)]
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.5)
+
+
+def whoosh(dur=0.7, level_db=-18.0, seed=61, direction=1, bright=0.6, peak=0.62):
+    """Air moving past the lens: a noise band that rises and falls with the swell,
+    panning across (direction 1 = left to right)."""
+    n = int(dur * SR)
+    t = np.linspace(0, 1, n)
+    env = np.where(t < peak, (t / peak) ** 2.2, ((1 - t) / (1 - peak)) ** 1.4)
+    out = []
+    for ch in range(2):
+        x = dsp.pink_noise(n, seed + ch * 5)
+        lo = _sweep_band(x, 350.0, 350.0 + 2600.0 * bright, q=0.8, curve=1.0)
+        hi = dsp.eq(x, "highpass", 3500.0, SR) * bright * 0.25
+        y = (lo / (np.std(lo) + 1e-9) + hi / (np.std(hi) + 1e-9) * 0.3) * env
+        out.append(y)
+    pan = np.clip(0.5 + 0.45 * direction * (t * 2 - 1), 0, 1)
+    l = out[0] * np.sqrt(1 - pan)
+    r_ = out[1] * np.sqrt(pan)
+    st = np.stack([l, r_], 1)
+    return _fade_edges(_norm(st, level_db), 0.004, 0.02)
+
+
+def reverse_swell(dur=1.4, level_db=-18.0, seed=71):
+    """A reversed cymbal-like decay sucked into the cut (put the cut at the end)."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    out = []
+    for ch in range(2):
+        x = dsp.pink_noise(n, seed + ch * 3)
+        x = dsp.eq(x, "highpass", 900.0, SR) + 0.4 * dsp.eq(x, "bandpass", 5200.0, SR, q=0.7)
+        y = x * np.exp(-t / (dur * 0.22))
+        y = _hall(y, rt60=1.6, wet_db=-4.0, seed=seed + ch, damping=6000.0)[:n]
+        out.append(y[::-1].copy())
+    st = _stereo(out[0], out[1], width=1.3)
+    return _fade_edges(_norm(st, level_db), 0.02, 0.006)
+
+
+def glitch(dur=0.45, level_db=-20.0, seed=81):
+    """Digital stutter: a few gated, bit-crushed slices and blips that repeat.
+    Short and dry, for a hard picture glitch."""
+    r = np.random.default_rng(seed)
+    n = int(dur * SR)
+    y = np.zeros((n, 2))
+    pos = 0
+    while pos < n:
+        ln = int(r.uniform(0.018, 0.06) * SR)
+        kind = r.integers(0, 3)
+        tt = np.arange(ln) / SR
+        if kind == 0:
+            src = r.standard_normal(ln)
+            step = int(r.integers(6, 24))
+            src = np.repeat(src[::step], step)[:ln]
+            src = np.round(src * 4) / 4
+        elif kind == 1:
+            f = r.uniform(900.0, 3800.0)
+            src = np.sign(np.sin(2 * np.pi * f * tt)) * 0.6
+        else:
+            src = np.zeros(ln)
+        reps = int(r.integers(1, 4))
+        for _ in range(reps):
+            if pos >= n:
+                break
+            m = min(ln, n - pos)
+            g = np.ones(m)
+            rr = min(int(0.001 * SR), m // 2)
+            if rr:
+                g[:rr] = np.linspace(0, 1, rr); g[-rr:] = np.linspace(1, 0, rr)
+            pan = r.uniform(0.2, 0.8)
+            y[pos: pos + m, 0] += src[:m] * g * np.sqrt(1 - pan)
+            y[pos: pos + m, 1] += src[:m] * g * np.sqrt(pan)
+            pos += m
+    y = np.stack([dsp.eq(y[:, c], "lowpass", 9000.0, SR) for c in range(2)], 1)
+    return _fade_edges(_norm(y, level_db), 0.001, 0.01)
+
+
+def shutter(level_db=-16.0, seed=91):
+    """Mechanical camera shutter: mirror slap + two blade clicks, close-miked."""
+    r = np.random.default_rng(seed)
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for at, gain, band in [(0.0, 1.0, 3800.0), (0.055, 0.8, 4600.0)]:
+        a = int(at * SR)
+        m = n - a
+        tt = t[:m]
+        click = dsp.eq(r.standard_normal(m), "bandpass", band, SR, q=1.2) * np.exp(-tt / 0.004)
+        clack = dsp.eq(r.standard_normal(m), "bandpass", 900.0, SR, q=1.5) * np.exp(-tt / 0.012) * 0.6
+        slap = np.sin(2 * np.pi * 180.0 * tt) * np.exp(-tt / 0.02) * 0.5
+        y[a:] += (click + clack + slap) * gain
+    y = dsp.convolve(y, dsp.room_ir(SR, rt60=0.3, size=0.6, seed=seed), wet_db=-16.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.05)
+
+
+def flash_pop(level_db=-17.0, seed=101):
+    """Flash-bulb moment: a 0.25 s inhale of bright air into a pop and a short
+    shimmer. Pair it with a white frame."""
+    pre = reverse_swell(0.25, 0.0, seed)[:, 0]
+    r = np.random.default_rng(seed)
+    n = int(1.2 * SR)
+    t = np.arange(n) / SR
+    pop = dsp.eq(r.standard_normal(n), "highpass", 2500.0, SR) * np.exp(-t / 0.03)
+    body = np.sin(2 * np.pi * 120.0 * t) * np.exp(-t / 0.03) * 0.35
+    shimmer = dsp.eq(r.standard_normal(n), "bandpass", 7000.0, SR, q=0.6) * np.exp(-t / 0.35) * 0.15
+    y = np.concatenate([pre * 0.5, pop + body + shimmer])
+    y = _hall(y, rt60=1.2, wet_db=-14.0, seed=seed, damping=7000.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.01, 0.2)
+
+
+def text_hit(level_db=-18.0, seed=111):
+    """For a big word landing on screen: a tight thump with a crisp edge."""
+    n = int(0.5 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(seed)
+    f = 55.0 + 85.0 * np.exp(-t / 0.03)
+    th = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.09)
+    edge = dsp.eq(r.standard_normal(n), "bandpass", 3200.0, SR, q=0.9) * np.exp(-t / 0.006) * 0.35
+    y = th + edge
+    y = dsp.convolve(y, dsp.room_ir(SR, rt60=0.6, size=1.4, seed=seed), wet_db=-14.0)
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0005, 0.08)
+
+
+def tick(level_db=-24.0, seed=121):
+    r = np.random.default_rng(seed)
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    y = dsp.eq(r.standard_normal(n), "bandpass", 2600.0, SR, q=3.0) * np.exp(-t / 0.003)
+    y += np.sin(2 * np.pi * 1400.0 * t) * np.exp(-t / 0.006) * 0.3
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.01)
+
+
+def ticks(seconds, bpm=60.0, level_db=-24.0, seed=122, accel=0.0):
+    """Clock ticks; accel > 0 speeds them up toward the end (time running out)."""
+    n = int(seconds * SR)
+    y = np.zeros((n, 2))
+    tt, k = 0.0, 0
+    while tt < seconds - 0.08:
+        c = tick(level_db, seed + k)
+        if k % 2:
+            c = c * 0.8
+        place(y, c, tt)
+        rate = bpm * (1 + accel * tt / seconds)
+        tt += 60.0 / rate
+        k += 1
+    return y
+
+
+def sub_drop(dur=1.6, level_db=-14.0, seed=131):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = 26.0 + 48.0 * np.exp(-t / (dur * 0.3))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * (1 - np.exp(-t / 0.03)) * np.exp(-t / (dur * 0.45))
+    return _fade_edges(_norm(_stereo(y), level_db), 0.0, 0.3)
+
+
+def ring(dur=4.0, level_db=-38.0, freq=6400.0, seed=141):
+    """Ear ring after a blow: a thin high tone that blooms and dies. Use rarely."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    env = (1 - np.exp(-t / 0.25)) * np.exp(-t / (dur * 0.35))
+    y = np.sin(2 * np.pi * freq * t + 0.4 * np.sin(2 * np.pi * 0.7 * t)) * env
+    return _fade_edges(_norm(_stereo(y), level_db), 0.05, 0.4)
+
+
+def swish(dur=0.28, level_db=-26.0, seed=151, direction=1):
+    """Small fast air for a label sliding in."""
+    return whoosh(dur, level_db, seed, direction, bright=0.9, peak=0.45)
+
+
 def place(track, clip, at_s):
     """Mix `clip` (n,2) into `track` (N,2) at time at_s (in place)."""
     a = int(at_s * SR)
