@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import {Stage} from '../kit/Stage';
 import {CameraRig} from '../kit/CameraRig';
 import {Backdrop, LightLeak, Lights, MidProps, Particles} from '../kit/Env';
-import {Laptop, SCREEN} from '../kit/Laptop';
+import {Laptop, laptopScreenPoint} from '../kit/Laptop';
 import {DeskLamp, Mug, Pencil, Sheet} from '../kit/Props';
 import {tex} from '../kit/assets';
 import {clamp, expoOut, inOut, snap} from '../kit/motion';
@@ -33,14 +33,9 @@ const URL = 'math.wales';
 // laptop placement and the matching world-space points on its screen
 const DESK_Y = -420;
 const LAP = {x: 0, z: 420, open: 104};
-const TILT = (LAP.open - 90) * (Math.PI / 180);
-const HINGE = {y: DESK_Y + 34, z: LAP.z - 500 + 12};
 /** World position of a point on the display, given canvas pixel coordinates, lifted along the screen normal. */
 export function screenPoint(cx: number, cy: number, lift = 0): [number, number, number] {
-  const lx = (cx / SCREEN.res[0] - 0.5) * SCREEN.w;
-  const ly = (0.5 - cy / SCREEN.res[1]) * SCREEN.h + 480 + 18;
-  const n = [0, Math.sin(TILT), Math.cos(TILT)];
-  return [LAP.x + lx, HINGE.y + ly * Math.cos(TILT) + n[1] * lift, HINGE.z - ly * Math.sin(TILT) + n[2] * lift];
+  return laptopScreenPoint([LAP.x, DESK_Y, LAP.z], LAP.open, cx, cy, lift);
 }
 const add = (a: number[], b: number[]): [number, number, number] => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
@@ -254,6 +249,30 @@ const Desk: React.FC = () => {
 const LAMP = {base: [-2050, DESK_Y, -250] as [number, number, number], elbow: [-2250, 600, 150] as [number, number, number],
   head: [-1250, 1000, 550] as [number, number, number], aim: [-50, DESK_Y + 120, 150] as [number, number, number]};
 
+/** The desk set without a camera, so other compositions (the laptop look-dev turntable) can reuse it. */
+export const S01Set: React.FC = () => (
+  <>
+      <Lights keyLight={{pos: LAMP.head, target: LAMP.aim, intensity: 12, angle: 0.66, penumbra: 0.85, radius: 8}}
+        rim={{pos: [1500, 900, -1200], intensity: 2.4}} fill={{intensity: 0.42}} />
+      <Backdrop kind="plaster" tint={2.6} />
+      <Desk />
+      <MidProps props={[
+        {tex: 'worksheet_0.jpg', w: 520, pos: [-1350, 520, -430], rot: [6, 18, 8]},
+        {tex: 'worksheet_1.jpg', w: 480, pos: [1350, 380, -470], rot: [-4, -20, -6], tint: '#7d7973'},
+        {tex: 'worksheet_2.jpg', w: 460, pos: [-560, 900, -520], rot: [10, 8, -12]},
+        {tex: 'print_math_wales.png', w: 560, pos: [900, 900, -500], rot: [4, -10, 5], alpha: true},
+      ]} />
+      <Particles kind="bokeh" seed={8} colors={['#ffb35c', '#ff9a40', '#ffd28a']} />
+      <DeskLamp {...LAMP} />
+      <Sheet tex="worksheet_1.jpg" w={760} pos={[-1250, DESK_Y + 2, 1150]} rotY={0.32} />
+      <Pencil pos={[-1150, DESK_Y + 4, 1220]} rotY={-0.55} />
+      <Mug pos={[1350, DESK_Y, 760]} rotY={-0.6} />
+      <Laptop pos={[LAP.x, DESK_Y, LAP.z]} open={LAP.open} paint={paint} glow={glow} />
+      <Particles kind="dust" seed={9} count={200} box={[[-1500, -300, 200], [1100, 1100, 1700]]} />
+      <LightLeak strength={0.08} color="#ff9a50" />
+  </>
+);
+
 const Scene: React.FC = () => {
   const addr = screenPoint(300, 58);
   const addrCam = add(screenPoint(300, 58, 560), [-60, 30, 0]);
@@ -271,24 +290,7 @@ const Scene: React.FC = () => {
   const pixCam = screenPoint(118, 121, 9);
   return (
     <>
-      <Lights keyLight={{pos: LAMP.head, target: LAMP.aim, intensity: 12, angle: 0.66, penumbra: 0.85, radius: 8}}
-        rim={{pos: [1500, 900, -1200], intensity: 2.4}} fill={{intensity: 0.42}} />
-      <Backdrop kind="plaster" tint={2.6} />
-      <Desk />
-      <MidProps props={[
-        {tex: 'worksheet_0.jpg', w: 520, pos: [-1350, 520, -430], rot: [6, 18, 8]},
-        {tex: 'worksheet_1.jpg', w: 480, pos: [1350, 380, -470], rot: [-4, -20, -6], tint: '#7d7973'},
-        {tex: 'worksheet_2.jpg', w: 460, pos: [-560, 900, -520], rot: [10, 8, -12]},
-        {tex: 'print_math_wales.png', w: 560, pos: [900, 900, -500], rot: [4, -10, 5], alpha: true},
-      ]} />
-      <Particles kind="bokeh" seed={8} colors={['#ffb35c', '#ff9a40', '#ffd28a']} />
-      <DeskLamp {...LAMP} />
-      <Sheet tex="worksheet_1.jpg" w={760} pos={[-1250, DESK_Y + 2, 1150]} rotY={0.32} />
-      <Pencil pos={[-1150, DESK_Y + 4, 1220]} rotY={-0.55} />
-      <Mug pos={[1350, DESK_Y, 760]} rotY={-0.6} />
-      <Laptop pos={[LAP.x, DESK_Y + 17, LAP.z]} open={LAP.open} paint={paint} glow={glow} />
-      <Particles kind="dust" seed={9} count={200} box={[[-1500, -300, 200], [1100, 1100, 1700]]} />
-      <LightLeak strength={0.08} color="#ff9a50" />
+      <S01Set />
       <CameraRig
         fov={[38, [{at: T.snap, to: 35, ease: 'snap', dur: 0.7}]]}
         pos={[[250, 1250, 3300], [
@@ -334,16 +336,16 @@ const Scene: React.FC = () => {
   );
 };
 
-const PRE = {
+export const S01_PRE = {
   tex: ['bg_plaster.jpg', ['bg_plaster_n.jpg', {linear: true}], ['paper_n.jpg', {linear: true}], 'desk_wood.jpg', ['desk_wood_n.jpg', {linear: true}],
     'bokeh.png', 'dust.png', 'leak.png', 'worksheet_0.jpg', 'worksheet_1.jpg', 'worksheet_2.jpg', 'print_math_wales.png', 'page_math_wales.jpg'] as any,
-  fonts: ['Mono', 'MonoX'],
+  fonts: ['Mono', 'MonoX', 'Keys'],
 };
 
 export const S01_FRAMES = Math.round(T.end * 30);
 
 export const S01Laptop: React.FC<{dof?: boolean}> = ({dof = true}) => (
-  <Stage preload={PRE} focusRange={420} post={{bokeh: 5, dof, exposure: 1.1}}>
+  <Stage preload={S01_PRE} focusRange={420} post={{bokeh: 5, dof, exposure: 1.1}}>
     <Scene />
   </Stage>
 );

@@ -476,6 +476,44 @@ def clipping_lockdown():
     save(Image.fromarray(out, "RGBA"), "clip_lockdown.png")
 
 
+CAL_PAGES = [(12, 2026), (11, 2026), (9, 2026), (6, 2026), (2, 2026), (10, 2025), (5, 2025), (12, 2024), (7, 2024), (2, 2024), (9, 2023),
+             (4, 2023), (11, 2022), (6, 2022), (1, 2022), (9, 2021), (6, 2021), (4, 2021), (3, 2021), (2, 2021), (1, 2021)]
+
+
+def calendar_page(month, year, w=640, seed=0):
+    """One sheet of a wall calendar: binding holes, month and year, a Monday-first day grid."""
+    import calendar as _cal
+    h = int(w * 1.24)
+    sc = w / 1000
+    img = Image.fromarray(aged_paper(w, h, 640 + seed, base=(238, 233, 220), dark=0.08).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    INK, RED = (28, 26, 28), (176, 32, 32)
+    for x in np.arange(60 * sc, w, 70 * sc):
+        d.ellipse((x - 8 * sc, 18 * sc, x + 8 * sc, 34 * sc), fill=(20, 18, 18))
+    name = _cal.month_name[month].upper()
+    f = font(ANTON, int(170 * sc))
+    while f.getlength(name) > w - 120 * sc:
+        f = font(ANTON, int(f.size * 0.94))
+    d.text((w / 2, 170 * sc), name, font=f, fill=RED, anchor="mm")
+    d.text((w / 2, 400 * sc), str(year), font=font(ANTON, int(250 * sc)), fill=INK, anchor="mm")
+    days = ["M", "T", "W", "T", "F", "S", "S"]
+    gx0, gy0, cw, ch = 90 * sc, 650 * sc, (w - 180 * sc) / 7, 96 * sc
+    for i, dd in enumerate(days):
+        d.text((gx0 + cw * (i + 0.5), gy0 - 36 * sc), dd, font=font(ELITE, int(40 * sc)), fill=(110, 100, 92), anchor="mm")
+    first, n = _cal.monthrange(year, month)  # first: Monday = 0
+    for day in range(1, n + 1):
+        r, c = divmod(day - 1 + first, 7)
+        d.text((gx0 + cw * (c + 0.5), gy0 + ch * (r + 0.5)), str(day), font=font(ELITE, int(52 * sc)), fill=RED if c >= 5 else INK, anchor="mm")
+    d.line((90 * sc, 566 * sc, w - 90 * sc, 566 * sc), fill=(150, 140, 128), width=2)
+    return img
+
+
+def calendar_pages():
+    for i, (m, y) in enumerate(CAL_PAGES):
+        last = i == len(CAL_PAGES) - 1
+        save(calendar_page(m, y, w=1000 if last else 640, seed=i), f"calp_{i:02d}.jpg", 90)
+
+
 def calendar_jan2021():
     """A tear-off calendar sheet for January 2021, with a clear band where a rolling year counter sits."""
     w, h = 1000, 1240
@@ -807,7 +845,7 @@ GROUPS = {"desk": desk, "bg": lambda: [backdrop(n) for n in BACKDROPS],
           "stamps": lambda: (stamp("BANNED", "banned", seed=1), stamp("COMPANY CLAIM", "claim", seed=2),
                              stamp("PERMANENT", "permanent", seed=3), stamp("STRUCK", "struck", seed=4),
                              stamp("STUDENTS ONLY", "students", seed=5, sub="UNIVERSITY")),
-          "ch1": lambda: (clipping_lockdown(), calendar_jan2021()),
+          "ch1": lambda: (clipping_lockdown(), calendar_jan2021(), calendar_pages()),
           "digits": digits, "cards": cards, "docs": docs, "plates": plates}
 
 if __name__ == "__main__":

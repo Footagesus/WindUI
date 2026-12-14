@@ -55,6 +55,7 @@ export const FONTS: Record<string, string> = {
   Mono: 'JetBrainsMono-Medium.ttf',
   MonoX: 'JetBrainsMono-ExtraBold.ttf',
   Caveat: 'Caveat-Bold.ttf',
+  Keys: 'Carlito-Regular.ttf', // keyboard legends and small device print (SIL OFL)
 };
 /** Register a CSS font face for canvas text. */
 export function loadFont(family: keyof typeof FONTS | string): Promise<void> {
