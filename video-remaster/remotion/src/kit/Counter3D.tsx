@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {useAnim, useClock} from './clock';
 import {tex} from './assets';
 import {odometerDigit} from './motion';
+import {makeGlyphs} from './Type3D';
 
 const TAU = Math.PI * 2;
 
@@ -51,13 +52,25 @@ export const Counter3D: React.FC<{
   /** Hide leading zeros (their drums show blank). */
   blankLeading?: boolean;
   plate?: string;
-}> = ({value, digits, size, pos = [0, 0, 0], rot = [0, 0, 0], dark = false, blankLeading = true, plate = '#18171a'}) => {
+  /** Drum indices after which a thousands comma is cast into the plate (e.g. [0] reads 5,000). */
+  sep?: number[];
+  /** A sign cast into the plate left of the drums, such as a currency symbol (its TTF must be preloaded). */
+  prefix?: string;
+  prefixFont?: string;
+}> = ({value, digits, size, pos = [0, 0, 0], rot = [0, 0, 0], dark = false, blankLeading = true, plate = '#18171a', sep = [], prefix, prefixFont = 'Anton'}) => {
   const clock = useClock();
   const r = (10 * size) / TAU;
   const dw = size * 0.8;
   const gap = size * 0.12;
-  const W = digits * dw + (digits - 1) * gap;
+  const sepW = size * 0.34;
+  const preW = prefix ? size * 0.74 : 0;
+  const W = digits * dw + (digits - 1) * gap + sep.length * sepW + preW;
+  /** Left edge of drum i's window: separators before it widen the gaps, the prefix sits at the far left. */
+  const xL = (i: number) => -W / 2 + preW + i * (dw + gap) + sep.filter((s) => s < i).length * sepW;
   const D = counterDepth(size);
+  // printed digits on the strip: 0.684 of a cell tall, baseline 0.35 cell below the drum's centre line
+  const baseY = -size * 0.35, digitH = size * 0.684;
+  const plateFront = D + size * 0.06 + size * 0.08 + size * 0.03;
   // the arc covers the window (+-0.56 size) with margin for oblique views
   const half = Math.asin(Math.min(0.95, (size * 0.8) / r));
   const geo = useMemo(() => drumArc(r, dw, half), [r, dw, half]);
@@ -95,13 +108,41 @@ export const Counter3D: React.FC<{
     rect(s, -w / 2, -h / 2, w, h, rr * 1.6);
     for (let i = 0; i < digits; i++) {
       const hole = new THREE.Path();
-      const x = -W / 2 + i * (dw + gap);
+      const x = xL(i);
       rect(hole, x - size * 0.02, -size * 0.56, dw + size * 0.04, size * 1.12, rr * 0.7);
       s.holes.push(hole);
     }
     const g = new THREE.ExtrudeGeometry(s, {depth: size * 0.08, bevelEnabled: true, bevelThickness: size * 0.03, bevelSize: size * 0.025, bevelSegments: 3, curveSegments: 8});
     return {g, w, h};
-  }, [W, size, digits]);
+  }, [W, size, digits, sep.join(','), preW]);
+  // cast signs on the plate face: enamel-filled like the window rims of a real tally counter
+  const signs = useMemo(() => {
+    const enamel = new THREE.MeshPhysicalMaterial({color: '#e6dcc3', roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.5});
+    const out: {geo: THREE.BufferGeometry; pos: [number, number, number]}[] = [];
+    const cr = size * 0.058;
+    for (const s of sep) {
+      // comma: a round dot with a tapering tail that curls down to the left
+      const sh = new THREE.Shape();
+      sh.moveTo(-cr, 0);
+      sh.absarc(0, 0, cr, Math.PI, 0, true);
+      sh.quadraticCurveTo(cr * 1.08, -cr * 1.7, -cr * 0.8, -cr * 3.0);
+      sh.quadraticCurveTo(cr * 0.32, -cr * 1.55, 0, -cr);
+      sh.absarc(0, 0, cr, -Math.PI / 2, -Math.PI, true);
+      const geo = new THREE.ExtrudeGeometry(sh, {depth: size * 0.03, bevelEnabled: true, bevelThickness: size * 0.012, bevelSize: size * 0.008, bevelSegments: 2, curveSegments: 12});
+      const x = xL(s) + dw + (gap + sepW) / 2;
+      out.push({geo, pos: [x, baseY + cr, plateFront - size * 0.004]});
+    }
+    if (prefix) {
+      const {glyphs, height} = makeGlyphs(prefixFont, prefix, size, {depth: size * 0.035, bevel: size * 0.01});
+      const k = digitH / Math.max(1e-6, height);
+      for (const g of glyphs) {
+        const geo = g.geo.clone();
+        geo.scale(k, k, 1);
+        out.push({geo, pos: [-W / 2 + preW * 0.56 + g.centre.x * k, baseY + digitH / 2 + g.centre.y * k, plateFront - size * 0.004]});
+      }
+    }
+    return {enamel, out};
+  }, [size, sep.join(','), prefix, prefixFont, W]);
   const drums = useRef<(THREE.Mesh | null)[]>([]);
   // spinning drums are invisible to the probe-based blur planner: report their surface speed
   useEffect(() => {
@@ -151,9 +192,10 @@ export const Counter3D: React.FC<{
       })()}
       {Array.from({length: digits}, (_, i) => (
         <mesh key={i} ref={(el) => { drums.current[i] = el; }} geometry={geo} material={mats.drums[i]}
-          position={[-W / 2 + dw / 2 + i * (dw + gap), 0, D + size * 0.03 - r]} castShadow receiveShadow />
+          position={[xL(i) + dw / 2, 0, D + size * 0.03 - r]} castShadow receiveShadow />
       ))}
       <mesh geometry={plateGeo.g} material={mats.face} position={[0, 0, D + size * 0.06]} castShadow receiveShadow />
+      {signs.out.map((o, i) => <mesh key={'s' + i} geometry={o.geo} material={signs.enamel} position={o.pos} castShadow receiveShadow />)}
     </group>
   );
 };

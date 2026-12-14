@@ -15,7 +15,9 @@ export type Mark =
   | {kind: 'hl'; rect: Rect; at: number; dur?: number; color?: string}
   | {kind: 'under'; rect: Rect; at: number; dur?: number; color?: string}
   | {kind: 'circle'; rect: Rect; at: number; dur?: number; color?: string; width?: number; seed?: number}
-  | {kind: 'dim'; rect: Rect; at: number; dur?: number; amount?: number; out?: number};
+  | {kind: 'dim'; rect: Rect; at: number; dur?: number; amount?: number; out?: number}
+  /** A rubber-stamp impression in page space (scrolls and clips with the page). rect = the unrotated impression box. */
+  | {kind: 'ink'; rect: Rect; at: number; tex: string; angle?: number; color?: string};
 
 const VERT = `
 varying vec2 vUv; varying vec3 vLocal;
@@ -79,6 +81,28 @@ void main() {
   gl_FragColor = vec4(uColor * (0.9 + 0.1 * g), clamp(a, 0.0, 1.0));
 }`;
 
+// stamp ink: wet and dense at contact, then it soaks in and the grain breaks it up. The quad stays page-aligned
+// (so the window clip works); the impression is rotated inside it.
+const INK_FRAG = `
+uniform sampler2D uMap; uniform sampler2D uGrain; uniform float uAge; uniform vec3 uColor; uniform float uOpacity;
+uniform vec2 uQuad; uniform vec2 uSize; uniform float uAng; ${CLIP}
+varying vec2 vUv;
+void main() {
+  ${CLIP_TEST}
+  vec2 p = (vUv - 0.5) * uQuad;
+  float c = cos(-uAng), s = sin(-uAng);
+  vec2 r = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  vec2 uv = r / uSize + 0.5;
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+  vec4 st = texture2D(uMap, uv);
+  float g = texture2D(uGrain, uv * 3.0).r;
+  float wet = exp(-uAge * 5.0);
+  float a = st.a * mix(0.78 + 0.22 * g, 1.0, wet) * uOpacity;
+  vec3 col = mix(uColor * (0.82 + 0.3 * g), uColor * 1.08, wet);
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(col, a);
+}`;
+
 const DIM_FRAG = `
 uniform vec4 uRect; uniform float uAmt; uniform vec2 uSize; ${CLIP}
 varying vec2 vUv;
@@ -105,6 +129,8 @@ export type Browser3DProps = {
   thick?: number;
   shadow?: number;
   glow?: number;
+  /** Things that live on the browser (stamps, stickers): its local frame, the page surface at z = 0.4. */
+  children?: React.ReactNode;
 };
 
 const PAGES: Record<string, {w: number; h: number}> = {};
@@ -119,7 +145,7 @@ export function pageSize(id: string) {
 /** Cursor arrow outline (px, y down), tip at the origin. */
 const ARROW: [number, number][] = [[0, 0], [0, 22], [5.5, 17], [9.5, 26], [13, 24.5], [9, 15.5], [16, 15.5]];
 
-export const Browser3D: React.FC<Browser3DProps> = ({id, w, viewH, scroll, pose, marks = [], cursor, thick = 26, shadow = 1, glow = 0.85}) => {
+export const Browser3D: React.FC<Browser3DProps> = ({id, w, viewH, scroll, pose, marks = [], cursor, thick = 26, shadow = 1, glow = 0.85, children}) => {
   const g = useRef<THREE.Group>(null);
   const page = pageSize(id);
   const k = w / page.w; // world units per page px
@@ -173,6 +199,16 @@ export const Browser3D: React.FC<Browser3DProps> = ({id, w, viewH, scroll, pose,
         uniforms: {uColor: {value: new THREE.Color(m.color ?? '#d8262a')}, uProg: {value: 0}, uSize: {value: new THREE.Vector2(sw, sh)},
           uRad: {value: new THREE.Vector2(mw / 2 + pad, mh / 2 + pad * 0.8)}, uWidth: {value: m.width ?? Math.max(7, mh * 0.09)},
           uSeed: {value: m.seed ?? i * 0.7}, uGrain: {value: tex('ink_grain.png', {linear: true, repeat: true})}, uClip: {value: clip}}});
+    } else if (m.kind === 'ink') {
+      const ang = ((m.angle ?? -8) * Math.PI) / 180;
+      const iw = mw * k, ih = mh * k;
+      geoW = Math.abs(iw * Math.cos(ang)) + Math.abs(ih * Math.sin(ang));
+      geoH = Math.abs(iw * Math.sin(ang)) + Math.abs(ih * Math.cos(ang));
+      z = 1.2 + i * 0.05;
+      mat = new THREE.ShaderMaterial({...common, fragmentShader: INK_FRAG,
+        uniforms: {uMap: {value: tex(m.tex)}, uGrain: {value: tex('ink_grain.png', {linear: true, repeat: true})}, uAge: {value: 0},
+          uColor: {value: new THREE.Color(m.color ?? '#a3111a')}, uOpacity: {value: 0}, uQuad: {value: new THREE.Vector2(geoW, geoH)},
+          uSize: {value: new THREE.Vector2(iw, ih)}, uAng: {value: ang}, uClip: {value: clip}}});
     } else {
       // dim covers the whole visible page; its rect is converted per frame (it scrolls)
       geoW = w; geoH = pageWH; cx = w / 2; z = 0.6;
@@ -235,8 +271,13 @@ export const Browser3D: React.FC<Browser3DProps> = ({id, w, viewH, scroll, pose,
         continue;
       }
       o.mesh.position.set(-w / 2 + o.cx, yTop - (o.cy - sc * k), o.z);
-      const prog = m.kind === 'circle' ? inOut(clamp(tau / dur)) : snap(clamp(tau / dur));
-      mat.uniforms.uProg.value = prog;
+      if (m.kind === 'ink') {
+        mat.uniforms.uAge.value = Math.max(0, tau);
+        mat.uniforms.uOpacity.value = tau < 0 ? 0 : 1.0;
+      } else {
+        const prog = m.kind === 'circle' ? inOut(clamp(tau / dur)) : snap(clamp(tau / dur));
+        mat.uniforms.uProg.value = prog;
+      }
       // keep the clip in the mesh's own frame
       mat.uniforms.uClip.value = new THREE.Vector2(clip.x - o.mesh.position.y, clip.y - o.mesh.position.y);
       o.mesh.visible = tau > 0;
@@ -279,6 +320,7 @@ export const Browser3D: React.FC<Browser3DProps> = ({id, w, viewH, scroll, pose,
       {markObjs.map((o, i) => <primitive key={i} object={o.mesh} />)}
       {cur && <primitive object={cur.mesh} />}
       {cur && <primitive object={cur.ring} />}
+      {children}
     </group>
   );
 };

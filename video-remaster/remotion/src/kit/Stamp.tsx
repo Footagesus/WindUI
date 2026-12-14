@@ -37,7 +37,9 @@ export const Stamp: React.FC<{
   color?: string;
   /** Where the stamp comes from and goes back to (local, relative to the impression). */
   from?: [number, number, number];
-}> = ({tex: tname, w, at, pos = [0, 0, 0], angle = -8, color = '#b3191c', from = [160, 260, 1500]}) => {
+  /** Leave the impression to the surface (e.g. a Browser3D 'ink' mark that scrolls with the page). */
+  ink?: boolean;
+}> = ({tex: tname, w, at, pos = [0, 0, 0], angle = -8, color = '#b3191c', from = [160, 260, 1500], ink: ownInk = true}) => {
   const map = tex(tname);
   const img = map.image as {width: number; height: number};
   const h = (w * img.height) / img.width;
@@ -46,7 +48,14 @@ export const Stamp: React.FC<{
   const parts = useMemo(() => {
     const pad = 1.08;
     const baseH = Math.min(w, h) * 0.22;
-    const wood = new THREE.MeshPhysicalMaterial({color: '#6b3f22', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25, envMapIntensity: 0.6});
+    // lacquered beech: real grain from the desk wood texture, run along the block
+    const grain = tex('desk_wood.jpg', {repeat: true});
+    grain.repeat.set(0.16, 0.09);
+    const wood = new THREE.MeshPhysicalMaterial({color: '#ffd2a0', map: grain, roughness: 0.4, clearcoat: 0.75, clearcoatRoughness: 0.22, envMapIntensity: 0.55,
+      emissive: new THREE.Color('#3a2210'), emissiveIntensity: 0.25});
+    // index label on top of the block: what the stamp prints, readable from above
+    const label = new THREE.MeshStandardMaterial({color: '#e8e0cc', roughness: 0.85});
+    const labelInk = new THREE.MeshStandardMaterial({map, color: '#ffffff', roughness: 0.8, transparent: true, depthWrite: false});
     const rubber = new THREE.MeshStandardMaterial({color: '#7a1414', roughness: 0.75});
     const brass = new THREE.MeshStandardMaterial({color: '#b08a4a', metalness: 0.9, roughness: 0.35, envMapIntensity: 0.8});
     const base = new RoundedBoxGeometry(w * pad, h * pad, baseH, 3, Math.min(w, h) * 0.05);
@@ -59,7 +68,9 @@ export const Stamp: React.FC<{
       uniforms: {uMap: {value: map}, uGrain: {value: tex('ink_grain.png', {linear: true, repeat: true})}, uAge: {value: 0},
         uColor: {value: new THREE.Color(color)}, uOpacity: {value: 0}},
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
-    return {baseH, wood, rubber, brass, base, die, knob, ferrule, inkMat};
+    // the die face: raised letters wet with ink. Same layout as the impression, seen from below it reads mirrored.
+    const dieInk = new THREE.MeshStandardMaterial({map, color: '#5c1414', roughness: 0.22, alphaTest: 0.35, side: THREE.BackSide, envMapIntensity: 0.7});
+    return {baseH, wood, rubber, brass, base, die, knob, ferrule, inkMat, dieInk, label, labelInk};
   }, [tname, w, h, color]);
   useProbe(tool);
   useAnim((t) => {
@@ -82,7 +93,7 @@ export const Stamp: React.FC<{
     g.visible = tau > -0.26 && lift < 0.98;
     const m = ink.current;
     if (m) {
-      m.visible = tau >= 0;
+      m.visible = ownInk && tau >= 0;
       const u = parts.inkMat.uniforms;
       u.uAge.value = Math.max(0, tau);
       u.uOpacity.value = tau < 0 ? 0 : 0.93;
@@ -94,8 +105,17 @@ export const Stamp: React.FC<{
         <planeGeometry args={[w, h]} />
       </mesh>
       <group ref={tool}>
+        <mesh material={parts.dieInk} position={[0, 0, -0.3]}>
+          <planeGeometry args={[w, h]} />
+        </mesh>
         <mesh geometry={parts.die} material={parts.rubber} position={[0, 0, parts.baseH * 0.09]} castShadow />
         <mesh geometry={parts.base} material={parts.wood} position={[0, 0, parts.baseH * 0.68]} castShadow receiveShadow />
+        <mesh material={parts.label} position={[0, 0, parts.baseH * 1.18 + 0.25]} receiveShadow>
+          <planeGeometry args={[w * 0.9, h * 0.86]} />
+        </mesh>
+        <mesh material={parts.labelInk} position={[0, 0, parts.baseH * 1.18 + 0.45]} renderOrder={4}>
+          <planeGeometry args={[w * 0.82, h * 0.78]} />
+        </mesh>
         <mesh geometry={parts.ferrule} material={parts.brass} position={[0, 0, parts.baseH * 1.18 + h * 0.025]} rotation={[Math.PI / 2, 0, 0]} castShadow />
         <mesh geometry={parts.knob} material={parts.wood} position={[0, 0, parts.baseH * 1.18 + h * 0.05]} rotation={[Math.PI / 2, 0, 0]} castShadow />
       </group>

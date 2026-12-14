@@ -488,8 +488,12 @@ def calendar_page(month, year, w=640, seed=0):
     img = Image.fromarray(aged_paper(w, h, 640 + seed, base=(238, 233, 220), dark=0.08).astype(np.uint8))
     d = ImageDraw.Draw(img)
     INK, RED = (28, 26, 28), (176, 32, 32)
-    for x in np.arange(60 * sc, w, 70 * sc):
+    for k in range(14):  # binding holes, symmetric: the twin-loop wire passes through these
+        x = (45 + 70 * k) * sc
         d.ellipse((x - 8 * sc, 18 * sc, x + 8 * sc, 34 * sc), fill=(20, 18, 18))
+    # perforation: a row of tiny slits just under the binding, where the sheet tears off
+    for x in np.arange(14 * sc, w - 10 * sc, 9 * sc):
+        d.line((x, 57 * sc, x + 4.5 * sc, 57 * sc), fill=(150, 142, 130), width=max(1, int(2 * sc)))
     name = _cal.month_name[month].upper()
     f = font(ANTON, int(170 * sc))
     while f.getlength(name) > w - 120 * sc:
@@ -509,9 +513,77 @@ def calendar_page(month, year, w=640, seed=0):
 
 
 def calendar_pages():
+    # the last sheet (January 2021) gets a full-frame close-up, so it is printed at twice the resolution
     for i, (m, y) in enumerate(CAL_PAGES):
         last = i == len(CAL_PAGES) - 1
-        save(calendar_page(m, y, w=1000 if last else 640, seed=i), f"calp_{i:02d}.jpg", 90)
+        save(calendar_page(m, y, w=1600 if last else 800, seed=i), f"calp_{i:02d}.jpg", 92 if last else 90)
+
+
+def clipping_back():
+    """The other side of the lockdown clipping: weather, small ads and a crossword, upside down when the flap is folded.
+    Mirrored left-right, because the mesh shows it from behind; the torn outline is the front's, point for point."""
+    w, h = 1400, 1060
+    rng = np.random.default_rng(613)
+    img = Image.fromarray(aged_paper(w, h, 613, base=(222, 216, 197), dark=0.12).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    INK, MUTE = (34, 32, 34), (80, 74, 70)
+    d.text((80, 90), "WEATHER", font=font(SERIF_B, 58), fill=INK, anchor="lm")
+    d.line((80, 128, 700, 128), fill=INK, width=3)
+    fc = ["Cold and bright for most, with a hard frost", "overnight. Patchy fog slow to clear in the", "south. Highs of 3C to 5C, feeling colder in", "the wind. Wintry showers on northern hills."]
+    for i, ln in enumerate(fc):
+        d.text((80, 178 + i * 40), ln, font=font(SERIF, 30), fill=(52, 50, 50), anchor="lm")
+    # a temperature strip
+    for i, (day, hi) in enumerate([("THU", "4°"), ("FRI", "3°"), ("SAT", "5°"), ("SUN", "2°")]):
+        x = 80 + i * 150
+        d.rectangle((x, 360, x + 130, 470), outline=MUTE, width=2)
+        d.text((x + 65, 390), day, font=font(SERIF_B, 28), fill=MUTE, anchor="mm")
+        d.text((x + 65, 440), hi, font=font(SERIF_B, 44), fill=INK, anchor="mm")
+    # small ads in ruled boxes
+    ads = [("FOR SALE", "Oak dining table, six chairs.", "Good condition. Buyer collects."), ("LOST", "Grey tabby cat, answers to Biscuit.", "Last seen near the park gates."),
+           ("WANTED", "Old vinyl records, any condition.", "Fair prices paid, cash on collection."), ("TUITION", "Maths and physics, GCSE to A level.", "Online lessons available.")]
+    y = 520
+    for head, l1, l2 in ads:
+        d.rectangle((80, y, 690, y + 118), outline=MUTE, width=2)
+        d.text((100, y + 26), head, font=font(SERIF_B, 28), fill=INK, anchor="lm")
+        d.text((100, y + 62), l1, font=font(SERIF, 26), fill=(52, 50, 50), anchor="lm")
+        d.text((100, y + 94), l2, font=font(SERIF, 26), fill=(52, 50, 50), anchor="lm")
+        y += 134
+    # crossword: a symmetric 13 x 13 grid with clue numbers
+    gx, gy, cs, n = 760, 90, 42, 13
+    d.text((gx, gy - 6), "CROSSWORD", font=font(SERIF_B, 40), fill=INK, anchor="lb")
+    blk = np.zeros((n, n), bool)
+    r2 = np.random.default_rng(17)
+    for _ in range(7):
+        i, j = 2 * r2.integers(0, (n + 1) // 2), r2.integers(0, n)
+        blk[i, j] = blk[n - 1 - i, n - 1 - j] = True
+    blk[1::2, 1::2] = True
+    num = 1
+    for i in range(n):
+        for j in range(n):
+            x0, y0 = gx + j * cs, gy + 14 + i * cs
+            if blk[i, j]:
+                d.rectangle((x0, y0, x0 + cs, y0 + cs), fill=(30, 28, 30))
+            else:
+                d.rectangle((x0, y0, x0 + cs, y0 + cs), outline=(60, 58, 58), width=2)
+                starts = (j == 0 or blk[i, j - 1]) and j + 1 < n and not blk[i, j + 1] or (i == 0 or blk[i - 1, j]) and i + 1 < n and not blk[i + 1, j]
+                if starts:
+                    d.text((x0 + 4, y0 + 2), str(num), font=font(SERIF, 14), fill=(60, 58, 58))
+                    num += 1
+    clues = ["ACROSS  1 Frozen over (3)  4 Winter coat (6)", "7 Stay put (4,4)  9 Quiet spell (4)", "DOWN  2 Snow shelter (5)  3 Cold snap (6)"]
+    for i, c in enumerate(clues):
+        d.text((gx, gy + 14 + n * cs + 40 + i * 36), c, font=font(SERIF, 25), fill=(52, 50, 50), anchor="lm")
+    arr = np.asarray(img).astype(np.float32)
+    arr = cv2.GaussianBlur(arr, (0, 0), 0.6)
+    arr = arr[:, ::-1]  # seen from behind
+    # the front's ink shows through faintly, at the same paper position
+    front = Image.open(os.path.join(OUT, "clip_lockdown.png")).convert("RGBA")
+    fa = np.asarray(front).astype(np.float32)
+    ink = (1 - fa[..., :3].mean(-1) / 255) * (fa[..., 3] / 255)
+    arr = arr * (1 - 0.07 * cv2.GaussianBlur(ink, (0, 0), 1.5)[..., None])
+    m, fringe = torn_mask(w, h, 612, rough=14)
+    arr = arr * (1 - fringe[..., None]) + np.array([238, 233, 218]) * fringe[..., None]
+    out = np.dstack([np.clip(arr, 0, 255), m * 255]).astype(np.uint8)
+    save(Image.fromarray(out, "RGBA"), "clip_lockdown_back.png")
 
 
 def calendar_jan2021():
@@ -745,6 +817,9 @@ def cards():
     card([("3×", ANTON, 520, RED, 450, "m")], "x3", w=900, h=900, seed=12)
     card([("#1", ANTON, 300, INK, 380, "m"), (".IO GAME", ANTON, 120, INK, 640, "m")], "num1", w=900, h=900, seed=13)
     card([("£5,000", ANTON, 260, INK, 380, "m"), ("prize pool", ELITE, 70, INK, 620, "m")], "prize", w=1200, h=900, seed=14)
+    # the prize card the £5,000 counter is mounted on: a clear middle band for the counter body
+    card([("PRIZE POOL", ANTON, 122, INK, 122, "m"), ("Games Innovation Challenge 2021", ELITE, 44, MUTE, 222, "m"),
+          ("Source: the jam's itch.io page, 2021", ELITE, 30, MUTE, 852, "m")], "prize2", w=1200, h=900, seed=15, accent=RED)
     # the hanging sign over the domain tunnel; a mechanical counter sits in its clear middle
     card([("WEB ADDRESSES", ANTON, 124, INK, 112, "m"), ("written into Bloxd's own code", ELITE, 40, MUTE, 206, "m"),
           ("bloxd.io game code, Dec 2026", ELITE, 28, MUTE, 782, "m")], "sign39", w=1000, h=820, seed=41, accent=RED)
@@ -845,7 +920,10 @@ GROUPS = {"desk": desk, "bg": lambda: [backdrop(n) for n in BACKDROPS],
           "stamps": lambda: (stamp("BANNED", "banned", seed=1), stamp("COMPANY CLAIM", "claim", seed=2),
                              stamp("PERMANENT", "permanent", seed=3), stamp("STRUCK", "struck", seed=4),
                              stamp("STUDENTS ONLY", "students", seed=5, sub="UNIVERSITY")),
-          "ch1": lambda: (clipping_lockdown(), calendar_jan2021(), calendar_pages()),
+          "ch1": lambda: (clipping_lockdown(), clipping_back(), calendar_jan2021(), calendar_pages()),
+          "s05": lambda: (clipping_back(), calendar_pages(), card([("PRIZE POOL", ANTON, 122, (26, 24, 28), 122, "m"),
+              ("Games Innovation Challenge 2021", ELITE, 44, (96, 86, 76), 222, "m"), ("Source: the jam's itch.io page, 2021", ELITE, 30, (96, 86, 76), 852, "m")],
+              "prize2", w=1200, h=900, seed=15, accent=(170, 30, 30))),
           "digits": digits, "cards": cards, "docs": docs, "plates": plates}
 
 if __name__ == "__main__":
