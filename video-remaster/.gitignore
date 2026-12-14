@@ -1,0 +1,25 @@
+# Large media and model files stay out of git (delivered as files instead)
+tools/models/
+source/
+reference/
+music/
+work/
+output/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.wav
+*.flac
+*.m4a
+*.opus
+*.mp3
+*.cube
+__pycache__/
+*.pyc
+
+# Remotion project: dependencies, copied media and renders stay out of git
+remotion/node_modules/
+remotion/public/
+remotion/out/
+remotion/.remotion/

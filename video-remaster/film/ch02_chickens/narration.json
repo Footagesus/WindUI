@@ -1,0 +1,391 @@
+{
+ "chapter": "chickens: egg-laying hens and meat chickens",
+ "source_span": "Dominion (2018) 23:35-40:55",
+ "voice": "A",
+ "rules": "EDIT_BIBLE §2: third person, present tense, short, one fact per sentence, no judgement words, no 'you', no questions. Facts are the film's own (Dominion's narration and subtitles). The user's passage is kept word for word, split across the chapter.",
+ "blocks": [
+  {
+   "id": "cold",
+   "beat": "cold open",
+   "lines": [
+    [
+     "The chicks are huddled together, not knowing where fate will bring them.",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "h1",
+   "beat": "hatchery",
+   "lines": [
+    [
+     "For a hen that lays eggs, life starts in a machine.",
+     0.9
+    ],
+    [
+     "The eggs hatch in rows of incubators, thousands at a time.",
+     1.0
+    ],
+    [
+     "On the first day, the chicks are tipped onto a belt.",
+     0.8
+    ],
+    [
+     "Workers sort them by colour.",
+     0.6
+    ],
+    [
+     "The males have been bred a different shade.",
+     0.6
+    ],
+    [
+     "It makes them quicker to find.",
+     1.1
+    ]
+   ]
+  },
+  {
+   "id": "h2",
+   "beat": "hatchery: the turn",
+   "lines": [
+    [
+     "The males will never lay an egg.",
+     0.9
+    ],
+    [
+     "So they are waste.",
+     1.0
+    ],
+    [
+     "Any female that looks weak goes with them.",
+     0.9
+    ],
+    [
+     "Their belt runs into a grinder.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "h3",
+   "beat": "hatchery: after the grinder",
+   "lines": [
+    [
+     "Twelve million male chicks a year. In Australia alone.",
+     1.2
+    ],
+    [
+     "Every kind of egg farm depends on it. Caged. Free range. Organic.",
+     1.4
+    ],
+    [
+     "The females go on.",
+     0.7
+    ],
+    [
+     "A machine takes the tip off every beak,",
+     0.4
+    ],
+    [
+     "so they cannot hurt each other in the sheds to come.",
+     1.3
+    ],
+    [
+     "Then they are stacked in trays, and driven away.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "c1",
+   "beat": "cages",
+   "lines": [
+    [
+     "Two in every three will live in a cage.",
+     0.9
+    ],
+    [
+     "Up to a hundred thousand birds to a shed.",
+     0.8
+    ],
+    [
+     "Each one gets less floor than a sheet of paper.",
+     0.9
+    ],
+    [
+     "They cannot spread their wings.",
+     1.2
+    ],
+    [
+     "They lay almost every day. Three hundred eggs a year.",
+     0.8
+    ],
+    [
+     "A wild hen lays about a dozen.",
+     1.2
+    ],
+    [
+     "Their feathers fall out.",
+     0.6
+    ],
+    [
+     "Their combs turn pale.",
+     1.1
+    ]
+   ]
+  },
+  {
+   "id": "c2",
+   "beat": "cages: the dead",
+   "lines": [
+    [
+     "Some die in the cage.",
+     0.8
+    ],
+    [
+     "The others go on living on top of them.",
+     1.4
+    ],
+    [
+     "The ones that get out of the cages die in the waste below.",
+     0.8
+    ],
+    [
+     "No one comes for them.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "c3",
+   "beat": "cages: spent",
+   "lines": [
+    [
+     "At eighteen months, they are spent.",
+     0.9
+    ],
+    [
+     "They are pulled out of the cages and stuffed into crates.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "c4",
+   "beat": "after the workers' voices (dry line)",
+   "lines": [
+    [
+     "Their bones break from rough handling.",
+     1.4
+    ],
+    [
+     "Then they are gassed, or trucked to slaughter.",
+     0.8
+    ],
+    [
+     "New hens take their place.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "f1",
+   "beat": "free range",
+   "lines": [
+    [
+     "Free range is mostly a bigger shed.",
+     0.8
+    ],
+    [
+     "A hen can know about a hundred faces.",
+     0.7
+    ],
+    [
+     "Here, there are thousands.",
+     0.9
+    ],
+    [
+     "The weak are pecked by the others, with nowhere to go.",
+     1.4
+    ],
+    [
+     "They are sent to slaughter at eighteen months too.",
+     0.8
+    ],
+    [
+     "A hen can live ten years.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s1",
+   "beat": "sheds: meat chickens",
+   "lines": [
+    [
+     "Chickens raised for meat are another breed.",
+     0.7
+    ],
+    [
+     "They are built to grow, and fast.",
+     1.0
+    ],
+    [
+     "Their hatchery has a grinder too. And a gas box.",
+     0.8
+    ],
+    [
+     "For the ones not expected to reach weight.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s1b",
+   "lines": [
+    [
+     "The rest leave on the first day of their lives.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s2",
+   "beat": "sheds: first week",
+   "lines": [
+    [
+     "Forty to sixty thousand to a shed.",
+     0.8
+    ],
+    [
+     "In the first week, hundreds die every day.",
+     0.9
+    ],
+    [
+     "The weak are killed by hand.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s3",
+   "beat": "sheds: after the farmer's voice",
+   "lines": [
+    [
+     "They fall, their bodies and faces lying flat, crushed straight into the dirt.",
+     1.1
+    ],
+    [
+     "Their own siblings step over them, crawling across broken backs and deformed limbs.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s4",
+   "beat": "sheds: growing",
+   "lines": [
+    [
+     "They grow until there is no floor left.",
+     0.8
+    ],
+    [
+     "The shed is not cleaned for weeks.",
+     0.8
+    ],
+    [
+     "The ammonia burns their skin.",
+     0.7
+    ],
+    [
+     "Their lungs breathe heavily.",
+     1.4
+    ],
+    [
+     "Three kilograms in thirty-five days.",
+     0.7
+    ],
+    [
+     "Their legs give way under it.",
+     0.8
+    ],
+    [
+     "Their hearts give out.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s5",
+   "beat": "sheds: the turn (dry line on the last sentence)",
+   "lines": [
+    [
+     "They struggle to grasp onto life, holding out for a better future for themselves.",
+     1.3
+    ],
+    [
+     "A future that isn't coming.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "s6",
+   "beat": "sheds: approved",
+   "lines": [
+    [
+     "They are tired.",
+     1.0
+    ],
+    [
+     "They are hopeless.",
+     1.8
+    ],
+    [
+     "Under the approved label, they get a perch.",
+     0.7
+    ],
+    [
+     "Nothing else changes.",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "n1",
+   "beat": "the night",
+   "lines": [
+    [
+     "At five weeks, they are collected.",
+     0.7
+    ],
+    [
+     "At night, when they are calmest, and cannot see.",
+     1.0
+    ],
+    [
+     "Caught by hand. Jammed into crates.",
+     1.2
+    ],
+    [
+     "They try to run, try not to confront the situation,",
+     0.5
+    ],
+    [
+     "but they are forced to face it head-on,",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "end",
+   "beat": "the last line, after the silence",
+   "lines": [
+    [
+     "as their sight slowly fades.",
+     0.3
+    ]
+   ]
+  }
+ ]
+}

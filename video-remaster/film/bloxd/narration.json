@@ -1,0 +1,114 @@
+{
+  "title": "THE BLOXD.IO SITUATION",
+  "voice": "work/bloxd/voice/ref_puck.wav",
+  "notes": "Spoken text is written for the voice (\"math dot wales\"); facts and sources are in research/bloxd/01-bloxd-research.md. Claims made by creators or the company are attributed in the line itself.",
+  "blocks": [
+    {"id": "o1", "scene": "S01", "lines": [
+      "This website is called math dot wales.",
+      "It isn't about maths.",
+      "Click it, and you get this.",
+      "A blocky little browser game called Bloxd."
+    ]},
+    {"id": "o2", "scene": "S02", "lines": [
+      "And math dot wales isn't the only one.",
+      "Written into Bloxd's own code are thirty-nine different web addresses.",
+      "Trigonometry dot website. Geometry dot quest. Bloxd K twelve dot com.",
+      "Every single one of them opens the exact same game."
+    ]},
+    {"id": "o3", "scene": "S03", "lines": [
+      "It started as a handful of student games in a university competition.",
+      "Today, the company behind it says fifteen million people play it every month.",
+      "But right now, a lot of those players are angry.",
+      "They're talking about bans, copyright strikes, and a twelve dollar rank that some say makes the game pay to win.",
+      "So how did a few student games end up here?"
+    ]},
+    {"id": "c1a", "scene": "S05", "lines": [
+      "To understand Bloxd, we have to go back to January twenty twenty-one.",
+      "Britain is in lockdown, and a bank and a student esports network launch a competition called the Games Innovation Challenge.",
+      "It's open to university students only. The prize pool is five thousand pounds.",
+      "Eighteen games get submitted."
+    ]},
+    {"id": "c1b", "scene": "S06", "lines": [
+      "And three of them look very familiar today.",
+      "A parkour game called Bloxd Hop.",
+      "A building game called Doodle Cube, made by a user called M C Arth.",
+      "And a climbing game called Evil Tower.",
+      "Second and third place went to other games."
+    ]},
+    {"id": "c1c", "scene": "S07", "lines": [
+      "But M C Arth was Arthur Baker, a British developer who, according to Google, built his first game as a student.",
+      "And he kept building.",
+      "The three games ended up under one name, Bloxd, with Arthur listed as the developer.",
+      "Underneath it was noa, an open source voxel engine. Its page still credits bloxd dot io, by Arthur."
+    ]},
+    {"id": "c2a", "scene": "S08", "lines": [
+      "What happened next is honestly kind of insane.",
+      "On CrazyGames, Bloxd has been rated more than eight million times.",
+      "Seven million likes.",
+      "The site's own help page lists it as the most popular io game, full stop."
+    ]},
+    {"id": "c2b", "scene": "S09", "lines": [
+      "In twenty twenty-three, a company was registered in London. Bloxd Limited, with Arthur as its director.",
+      "Its job adverts describe a profitable start-up, and claim fifteen million monthly players.",
+      "There are phone apps, an official YouTube channel, and a Discord server with more than a hundred and sixty thousand members."
+    ]},
+    {"id": "c2c", "scene": "S10", "lines": [
+      "But the strangest part of Bloxd's success is where it gets played.",
+      "Remember those thirty-nine web addresses?",
+      "Math dot cymru. Class craft dot space. Unblocked bloxd dot com.",
+      "One promotional page for Bloxd even advertised forty plus unblocked game domains.",
+      "And the login screen has a message for anyone under thirteen. Ask an adult.",
+      "Judging by those names, a lot of kids are playing it when they're supposed to be doing maths."
+    ]},
+    {"id": "c3a", "scene": "S11", "lines": [
+      "Running a game that big means making rules.",
+      "In April twenty twenty-four, Arthur banned userscripts, add-on code that players were running on top of the game.",
+      "His reason was that malicious scripts had been used to hack players' Discord accounts.",
+      "Using or sharing them, he warned, would get your Bloxd account banned."
+    ]},
+    {"id": "c3b", "scene": "S12", "lines": [
+      "Since then, Bloxd YouTube has filled up with videos like these.",
+      "Creators saying they were permanently banned. Some swearing they were innocent."
+    ]},
+    {"id": "c3c", "scene": "S13", "lines": [
+      "And it doesn't stop at bans.",
+      "In December, a small Bloxd YouTuber called Badar posted a video titled, I got a copyright strike by Arthur.",
+      "In his description, he says the strike came from the Bloxd team.",
+      "He also says it was his mistake, after earlier admitting to ban evasion and using hacks for a video.",
+      "Either way, it shows who holds the power here. The developers own the game, the servers, and the rules."
+    ]},
+    {"id": "c4a", "scene": "S14", "lines": [
+      "Then came the update that set everything off.",
+      "In December twenty twenty-four, Bloxd launched Super Rank. Three ninety-nine a month, promoted as purely cosmetic. No pay to win."
+    ]},
+    {"id": "c4b", "scene": "S15", "lines": [
+      "This Christmas, Super Rank was retired.",
+      "In its place, HyperRank. Eleven ninety-nine a month. Recurring.",
+      "Three times the price. And this time, the perks aren't only cosmetic.",
+      "More homes. Double the protectors. Ninety days of protection while you're offline. More plots.",
+      "And twice the voting power when picking maps in games like Bedwars.",
+      "That's twelve dollars a month, in a game whose login screen asks under thirteens to get an adult's approval."
+    ]},
+    {"id": "c4c", "scene": "S16", "lines": [
+      "The reaction was instant.",
+      "Videos with titles like, Bloxd is officially pay to win. Hashtag, bring back super rank.",
+      "And even long-time fans started asking a question nobody wanted to ask. Is Bloxd actually bad now?"
+    ]},
+    {"id": "c5a", "scene": "S17", "lines": [
+      "To be fair, Bloxd isn't standing still.",
+      "It's turning into a platform. Its app promises new games every day, from a global community of creators.",
+      "Creators even earn a special cape when a game they publish gets enough players."
+    ]},
+    {"id": "c5b", "scene": "S18", "lines": [
+      "And some of those games feel familiar.",
+      "Like Ninety Nine Nights, Forest Escape. A Bloxd take on one of the biggest Roblox hits ever made.",
+      "Which tells you exactly who Bloxd sees as its real competition."
+    ]},
+    {"id": "end", "scene": "S19", "lines": [
+      "Five years ago, Bloxd was a few student games in a competition with a five thousand pound prize pool.",
+      "Today, it's a company, a platform, and for millions of kids, the game hiding behind math dot wales.",
+      "The question isn't whether Bloxd can get bigger.",
+      "It's whether its players will still be on its side when it does."
+    ]}
+  ]
+}
