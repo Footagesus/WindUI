@@ -9,7 +9,7 @@
 
 <img src="docs/WindUI – Themes.png" alt="WindUI Banner">
 
-> [!INFO]
+> [!NOTE]
 > I’ve released the second version of WindUI, [WindUI-v2](https://github.com/Footagesus/windui-v2). It includes a redesigned experience and improved features, so check out the new release when you’re ready to upgrade.
 
 > [!WARNING]
