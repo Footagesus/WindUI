@@ -10,7 +10,7 @@
 <img src="docs/WindUI – Themes.png" alt="WindUI Banner">
 
 > [!INFO]
-> I’ve released the second version of WindUI, [WindUI-v2](https://github.com/Footagesus/WindUI-v2). It includes a redesigned experience and improved features, so check out the new release when you’re ready to upgrade.
+> I’ve released the second version of WindUI, [WindUI-v2](https://github.com/Footagesus/windui-v2). It includes a redesigned experience and improved features, so check out the new release when you’re ready to upgrade.
 
 > [!WARNING]
 > This WindUI was not inspired by, and the name has nothing to do with UI Frameworks
