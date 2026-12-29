@@ -7,6 +7,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 --     return
 -- end
 
+return
+
+--[[
+
 print("[Icons] Loading icons from GitHub...")
 
 local IconsURL = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/Main-v2.lua"
@@ -43,3 +47,6 @@ RemoteFunction.OnServerInvoke = function(player, methodName, ...)
 end
 
 print("[Icons] ✓ RemoteFunction created! Clients can access icons.")
+
+
+]]
